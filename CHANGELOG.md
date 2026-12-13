@@ -2,15 +2,29 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
-## Unreleased
+## v0.3.0 — 2026-12-13
+
+From an idea to specifications the agent can plan from: a tenth skill, and the guides that point
+to it. No gate, adapter or profile changes. 37 self-tests.
 
 ### Skills
 
 - New skill `draft-specs`: the agent drafts the product and technical specs, requirements (EARS
   patterns, one acceptance case each), stack ADRs and glossary from the human's own material, as a
   proposal in `docs/plan/proposals/<date>/` that mirrors the repository paths. Every statement cites
-  its source or is marked proposed and listed in `questions.md` (ADR-0014). Existing projects get it
-  with `copier update`; nothing else changes.
+  its source or is marked proposed and listed in `questions.md` (ADR-0014).
+- `docs/harness/README.md`, `docs/plan/README.md`, `docs/plan/proposals/README.md`, the assumptions
+  register and the content of the checkpoint A line in `plan.json` mention it.
+
+### Upgrading from v0.2.0
+
+- `uvx copier update`, review the result, run `node scripts/harness/verify.mjs`, then commit it as
+  a human plan edit: `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1 git commit …`. The update rewrites the
+  `content` of the checkpoint A line in `docs/plan/plan.json` (done or not), which `plan-check`
+  treats as a structural change. To keep your wording instead, restore that file before
+  committing (`git checkout HEAD -- docs/plan/plan.json`) and `HARNESS_HUMAN=1` is enough.
+- Claude Code finds the new skill through the `.claude/skills` link; Codex, Gemini CLI and the
+  others read `.agents/skills`. Hook files are unchanged: nothing to trust again.
 
 ## v0.2.0 — 2026-11-23
 
