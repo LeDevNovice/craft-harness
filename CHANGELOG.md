@@ -2,6 +2,21 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
+## Unreleased
+
+### TypeScript profile
+
+- Added dependencies keep an exact version again: `saveExact: true` moves to `pnpm-workspace.yaml`,
+  as pnpm 11+ ignores the `save-exact=true` of `.npmrc`, and `.npmrc` is gone (its other line,
+  `engine-strict=false`, is pnpm's default) (#21).
+
+### Upgrading
+
+- `uvx copier update` adds `saveExact: true` to `pnpm-workspace.yaml` and deletes `.npmrc`, even
+  when you added lines of your own to it (a private registry, an auth token reference). If you did,
+  restore it (`git checkout HEAD -- .npmrc`) and remove only the template's two lines. Then
+  `node scripts/harness/verify.mjs` and commit with `HARNESS_HUMAN=1`.
+
 ## v0.3.0 — 2026-12-13
 
 From an idea to specifications the agent can plan from: a tenth skill, and the guides that point

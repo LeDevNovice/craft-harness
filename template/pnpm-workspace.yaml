@@ -1,3 +1,6 @@
-# pnpm settings. @swc/core ships prebuilt binaries: its install script is not needed.
+# pnpm settings (pnpm 11+ reads them here, not from .npmrc).
+# Added dependencies keep an exact version, like the ones the template pins.
+saveExact: true
+# @swc/core ships prebuilt binaries: its install script is not needed.
 allowBuilds:
   "@swc/core": false
