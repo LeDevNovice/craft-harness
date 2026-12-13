@@ -157,6 +157,14 @@ function runVariant({ data }, dir) {
   const status = sh("node", ["scripts/harness/status.mjs"]);
   if (status.code !== 0 || !status.out.includes("plan complete")) throw new Error(`status after the cycle:\n${status.out}`);
   must("node", ["scripts/harness/verify.mjs", "--ci"], dir);
+
+  if (ts) {
+    // A dependency added later keeps an exact version, like the ones the template pins.
+    must("pnpm", ["add", "-D", "is-number"], dir);
+    const added = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).devDependencies["is-number"];
+    if (!/^\d/.test(added)) throw new Error(`pnpm add saved "${added}": expected an exact version`);
+    console.log(`  ✔ exact version saved: is-number ${added}`);
+  }
 }
 
 function setStatus(path, id, status) {

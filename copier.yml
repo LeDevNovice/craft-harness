@@ -75,7 +75,6 @@ _exclude:
   - "{% if profile != 'typescript' %}tsconfig*.json{% endif %}"
   - "{% if profile != 'typescript' %}vitest.config.ts{% endif %}"
   - "{% if profile != 'typescript' %}.nvmrc{% endif %}"
-  - "{% if profile != 'typescript' %}.npmrc{% endif %}"
   - "{% if profile != 'typescript' %}.oxlintrc.json{% endif %}"
   - "{% if profile != 'typescript' %}.prettier*{% endif %}"
   - "{% if profile != 'typescript' %}.dependency-cruiser.cjs{% endif %}"
