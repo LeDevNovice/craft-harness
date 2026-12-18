@@ -72,6 +72,18 @@ export const HUMAN_VARIABLES = [
   "HARNESS_ALLOW_TEST_CHANGE",
 ];
 
+/**
+ * Parents being merged in (MERGE_HEAD), or [] outside a merge. During a merge the gates judge only the
+ * resolution: a problem counts when it appears against HEAD and against every merged parent, because
+ * each parent's own commits already passed the gates (with any human override they carried).
+ */
+export function mergeParents() {
+  const path = git(["rev-parse", "--git-path", "MERGE_HEAD"], { allowFail: true });
+  const file = path && resolve(path); // git prints it relative to the current directory
+  if (!file || !existsSync(file)) return [];
+  return readFileSync(file, "utf8").split("\n").filter(Boolean);
+}
+
 // ---------- plan ----------
 
 export function readPlanWorkingTree() {

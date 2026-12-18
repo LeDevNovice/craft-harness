@@ -55,8 +55,8 @@ milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line 
 
 | Script | Runs in | Refuses |
 | --- | --- | --- |
-| `guard.mjs` | pre-commit, `verify` | staged edits to owned paths; deleted, focused or skipped tests; tests that stop naming a requirement; removed threshold lines (owned files are left to the ownership rule) |
-| `plan-check.mjs` | pre-commit (`--staged`), `verify`, CI | duplicate or malformed ids; unknown statuses; missing fields; `dependsOn` forward or unknown; work started before its dependencies are done; overlapping lines in progress; structural edits, checkpoint closings and lines marked `provided` without the human variables |
+| `guard.mjs` | pre-commit, `verify` | staged edits to owned paths; deleted, focused or skipped tests; tests that stop naming a requirement; removed threshold lines (owned files are left to the ownership rule); on a merge, only what the resolution changed |
+| `plan-check.mjs` | pre-commit (`--staged`), `verify`, CI | duplicate or malformed ids; unknown statuses; missing fields; `dependsOn` forward or unknown; work started before its dependencies are done; overlapping lines in progress; structural edits, checkpoint closings and lines marked `provided` without the human variables (on a merge: only those made by the resolution) |
 | `requirements-check.mjs` | pre-commit, `verify`, CI | a requirement cited by a finished line that is undefined or named by no test (owned files never count as coverage) |
 | `commit-msg.mjs` | commit-msg | non-Conventional headers; missing `Plan:` trailer; a completing commit whose header differs from the plan; two lines completed at once; `feat`/`chore` commits that reference a line without completing it; `<id>a` trailers on anything but a non-completing `refactor:` |
 | `agent-hook.mjs` | adapters (pre-tool-use) | edits and shell writes to owned paths; `--no-verify`, force push, history rewrites, `branch -D`, `clean -f`, hooks-path changes, `HARNESS_*` variables, project-specific forbidden commands |
@@ -69,6 +69,13 @@ every local hook: the agent hook refuses it, as best a pattern match can. CI re-
 requirements checks, the project check and the self-tests, but not the per-commit rules (guard,
 `commit-msg`, plan changes against HEAD). On a shared repository, CODEOWNERS makes owned files and
 `plan.json` need the owner's review; require a review on every pull request for the rest.
+
+On a merge (a lane's `finish`, or a base branch merged into a lane), the guard and the staged plan
+check judge only the merge resolution: a problem counts when it appears against `HEAD` and against
+every merged parent. Each parent's commits already passed these gates when they were made, with any
+human variable they carried, so a lane that holds a human-approved change integrates without that
+variable. An owned file edited or a test bent while resolving a conflict is still refused, and so
+is a structural plan edit when both parents changed the plan's structure.
 
 ## `harness.config.json` reference
 

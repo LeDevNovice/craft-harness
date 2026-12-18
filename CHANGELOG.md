@@ -6,6 +6,11 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Gates
 
+- Lanes that hold a human-approved change integrate again. During a merge, the guard and
+  `plan-check --staged` judge only the merge resolution, a problem that appears against `HEAD` and
+  against every merged parent. Before, `lanes.mjs finish` judged the lane's whole diff again without
+  the human variable its commits carried, and refused an owned file edited with `HARNESS_HUMAN=1`, a
+  test skipped with `HARNESS_ALLOW_TEST_CHANGE=1` or a plan edited with `HARNESS_PLAN_EDIT=1` (#27).
 - The agent hook refuses `core.hooksPath` in any letter case (`git -c core.hookspath=…`): git
   config keys are case-insensitive, and the lowercase spelling slipped through (#22).
 

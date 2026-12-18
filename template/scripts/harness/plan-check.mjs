@@ -10,6 +10,7 @@
 //   5. Against HEAD, only `status` and `notes` may change (structural edits: HARNESS_PLAN_EDIT=1, human only).
 //   6. A line carrying `humanGate` becomes done only with HARNESS_HUMAN_GATE=<gate> (human only).
 //   7. A line becomes `provided` (delivered outside the loop) only with HARNESS_PLAN_EDIT=1 (human only).
+//   During a merge, rules 5–7 judge only the merge resolution, not the changes each parent already committed.
 import {
   DONE,
   STARTED,
@@ -19,6 +20,7 @@ import {
   fail,
   human,
   lines,
+  mergeParents,
   readPlanAt,
   readPlanStaged,
   readPlanWorkingTree,
@@ -72,12 +74,17 @@ for (let i = 0; i < inProgress.length; i++) {
   }
 }
 
-if (staged) problems.push(...changesSinceHead(readPlanAt("HEAD")));
+if (staged) {
+  // During a merge, only the resolution is judged: a change counts when it appears against HEAD and
+  // against every merged parent (each parent's commits already passed this check).
+  const [first, ...others] = ["HEAD", ...mergeParents()].map((ref) => changesSinceHead(readPlanAt(ref)));
+  problems.push(...first.filter((problem) => others.every((found) => found.includes(problem))));
+}
 
 if (problems.length) fail("plan check failed", problems);
 console.log(`✔ plan ok — ${all.filter((l) => DONE.has(l.status)).length}/${all.length} lines done`);
 
-/** Rules 5, 6 and 7: what the staged plan may change compared with HEAD (nothing to compare on the first commit). */
+/** Rules 5, 6 and 7: what the staged plan may change compared with HEAD, or with a merged parent (nothing to compare on the first commit). */
 function changesSinceHead(head) {
   if (!head) return [];
   const found = [];

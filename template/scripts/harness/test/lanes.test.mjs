@@ -68,6 +68,39 @@ describe("lanes", () => {
     assert.equal(repo.node("plan-check.mjs").code, 0);
   });
 
+  it("integrates a lane whose commits carried human overrides, without judging them again", () => {
+    const humanEdits = {
+      "owned file (HARNESS_HUMAN)": (lane) => {
+        lane.write("docs/specs/product.md", "# Product\nchanged by the human\n");
+        return { HARNESS_HUMAN: "1" };
+      },
+      "skipped test (HARNESS_ALLOW_TEST_CHANGE)": (lane) => {
+        lane.write("src/smoke.test.ts", 'it.skip("smoke", () => {});\n');
+        return { HARNESS_ALLOW_TEST_CHANGE: "1" };
+      },
+      "plan structure (HARNESS_PLAN_EDIT)": (lane) => {
+        const plan = JSON.parse(lane.read("docs/plan/plan.json"));
+        plan.milestones[0].lines.push(line("M1.3"));
+        lane.write("docs/plan/plan.json", plan);
+        return { HARNESS_PLAN_EDIT: "1", HARNESS_HUMAN: "1" };
+      },
+    };
+    for (const [name, edit] of Object.entries(humanEdits)) {
+      repo = makeRepo({ plan: planOf(line("M1.1", { status: "done" }), independent("M1.2", ["src/x/**"])) });
+      assert.equal(repo.node("lanes.mjs", ["start", "M1.2"]).code, 0, name);
+      const lane = repo.at(`${repo.dir}-lanes-root/M1.2`);
+      const env = edit(lane);
+      lane.setStatus("M1.2", "done");
+      lane.write("src/x/index.ts", "export {};\n");
+      assert.equal(lane.commit("feat(core): do M1.2\n\nWhy.\n\nPlan: M1.2", env).code, 0, name);
+      const r = repo.node("lanes.mjs", ["finish", "M1.2"]);
+      assert.equal(r.code, 0, `${name}\n${r.out}`);
+      assert.equal(repo.git("status", "--porcelain"), "", name);
+      repo.cleanup();
+    }
+    repo = null;
+  });
+
   it("refuses to integrate a lane whose line is not done", () => {
     repo = makeRepo({ plan: planOf(line("M1.1", { status: "done" }), independent("M1.2", ["src/a/**"])) });
     repo.node("lanes.mjs", ["start", "M1.2"]);

@@ -222,6 +222,50 @@ describe("guard", () => {
   });
 });
 
+describe("gates on merges", () => {
+  /** A side branch with one commit, merged into main without committing. */
+  function mergeInProgress(r) {
+    r.git("switch", "-q", "-c", "side");
+    assert.equal(completeLine(r, "M1.1").code, 0);
+    r.git("switch", "-q", "main");
+    return r.run("git", ["merge", "--no-ff", "--no-commit", "side"]);
+  }
+
+  it("refuses a human-owned file edited while resolving a merge", () => {
+    repo = makeRepo();
+    assert.equal(mergeInProgress(repo).code, 0);
+    repo.write("docs/specs/product.md", "# Product\nchanged during the merge\n");
+    repo.git("add", "-A");
+    const r = repo.run("git", ["commit", "--no-edit"]);
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /docs\/specs\/product\.md: human-owned file/);
+  });
+
+  it("refuses a conflict resolved by skipping a test, and accepts a faithful resolution", () => {
+    repo = makeRepo();
+    const changeTest = (title) => {
+      repo.write("src/smoke.test.ts", `it("${title}", () => {});\n`);
+      return repo.commit(`test(core): rename the smoke test\n\nWhy.\n\nPlan: M1.1`);
+    };
+    repo.git("switch", "-q", "-c", "side");
+    assert.equal(changeTest("smoke on side").code, 0);
+    repo.git("switch", "-q", "main");
+    assert.equal(changeTest("smoke on main").code, 0);
+    assert.notEqual(repo.run("git", ["merge", "--no-ff", "side"]).code, 0, "the merge must conflict");
+
+    repo.write("src/smoke.test.ts", 'it.skip("smoke on both", () => {});\n');
+    repo.git("add", "-A");
+    const bent = repo.run("git", ["commit", "--no-edit"]);
+    assert.notEqual(bent.code, 0);
+    assert.match(bent.out, /focused or skipped test added/);
+
+    repo.write("src/smoke.test.ts", 'it("smoke on both", () => {});\n');
+    repo.git("add", "-A");
+    const faithful = repo.run("git", ["commit", "--no-edit"]);
+    assert.equal(faithful.code, 0, faithful.out);
+  });
+});
+
 describe("requirements-check", () => {
   it("refuses a finished line whose requirement no test names, then accepts once tested", () => {
     repo = makeRepo({ plan: planOf(line("M1.1", { content: "implements REQ-02" })) });
