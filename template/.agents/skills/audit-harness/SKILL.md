@@ -1,6 +1,6 @@
 ---
 name: audit-harness
-description: Re-examine the agent harness against the assumptions it encodes — for each component in docs/harness/assumptions.md, gather evidence from progress notes, hook refusals and review verdicts on whether it is still load-bearing, then propose removals, simplifications or additions one component at a time. Use when the human switches to a new model or harness version, every few milestones, or when the agent repeatedly fights the same gate.
+description: Re-examine the agent harness against the assumptions it encodes — for each component in docs/harness/assumptions.md, gather evidence from progress notes, the event journal of gate refusals and overrides, and review verdicts on whether it is still load-bearing, then propose removals, simplifications or additions one component at a time. Use when the human switches to a new model or harness version, every few milestones, or when the agent repeatedly fights the same gate.
 ---
 
 # Audit the harness
@@ -14,7 +14,9 @@ makes it impossible to tell which part was load-bearing.
    - `docs/plan/progress/*.md`: stop conditions hit, review findings, rework;
    - `git log --grep "Decision:"`, `git log --grep "^fix"`: what went wrong after review;
    - checkpoint reports in `docs/plan/checkpoints/`;
-   - what the human reported about refusals by hooks.
+   - `node scripts/harness/events.mjs --since <last audit>`: refusals and human overrides per rule
+     id (`docs/harness/events.md`). Refusals rarely overridden point to load-bearing; refusals mostly
+     overridden point to harmful (it blocks valid work); a rule that never fires points to idle.
 3. For each component, classify: **load-bearing** (it caught real problems), **idle** (never
    triggered and the model behaves without it), **harmful** (costs tokens or blocks valid work), or
    **missing** (a recurring failure no component addresses).

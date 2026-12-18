@@ -10,11 +10,11 @@ import {
   DONE,
   matchesAny,
   config,
-  fail,
   isTestFile,
   lineText,
   lines,
   readPlanWorkingTree,
+  refuse,
   repoRoot,
   requirementIdsIn,
   walk,
@@ -35,7 +35,10 @@ const known = existsSync(requirementsPath)
   : new Set();
 for (const [id, by] of required) {
   if (!known.has(id))
-    problems.push(`${id} (cited by ${by.join(", ")}) is not defined in ${requirements.file}`);
+    problems.push({
+      rule: "requirements.undefined-id",
+      message: `${id} (cited by ${by.join(", ")}) is not defined in ${requirements.file}`,
+    });
 }
 
 const title = tests.titlePattern ? new RegExp(tests.titlePattern, "g") : null;
@@ -55,8 +58,11 @@ for (const file of new Set(files)) {
 }
 for (const [id, by] of required) {
   if (!tested.has(id))
-    problems.push(`${id} (cited by ${by.join(", ")}) has no test ${title ? "title" : "file"} naming it`);
+    problems.push({
+      rule: "requirements.untested-id",
+      message: `${id} (cited by ${by.join(", ")}) has no test ${title ? "title" : "file"} naming it`,
+    });
 }
 
-if (problems.length) fail("requirements check failed", problems);
+if (problems.length) refuse("requirements-check", "requirements check failed", problems);
 console.log(`✔ requirements: ${required.size} cited requirement(s) defined and covered by named tests`);

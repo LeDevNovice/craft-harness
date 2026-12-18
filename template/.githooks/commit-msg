@@ -1,3 +1,4 @@
 #!/bin/sh
 set -e
+export HARNESS_VIA=commit-msg # recorded in the event journal (docs/harness/events.md)
 node scripts/harness/commit-msg.mjs "$1"

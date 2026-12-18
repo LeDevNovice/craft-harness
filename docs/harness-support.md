@@ -38,6 +38,7 @@ commit), and a reviewer subagent. They are generated for the harnesses chosen at
 | Fresh-context reviewer | `reviewer` subagent | `review-prompt.mjs \| codex exec -` | subagent | subagent / headless | headless | headless |
 | Parallel lanes | `lanes.mjs` (or native worktrees) | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` |
 | Authority | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI |
+| Journal `actor` / `session` | `claude-code` (`CLAUDECODE`, hook protocol) / payload `session_id`, `CLAUDE_CODE_SESSION_ID` | `codex` (`apply_patch`, `CODEX_THREAD_ID`) / payload `session_id`, `CODEX_THREAD_ID` | `unknown` unless `AGENT`/`AI_AGENT` is set | `cursor` (`beforeShellExecution`, `CURSOR_AGENT`) / payload `conversation_id` | `AI_AGENT` when set, else `unknown` | `gemini-cli` (`BeforeTool`, `GEMINI_CLI`) / payload `session_id` |
 
 ## Notes per harness
 
@@ -78,6 +79,11 @@ hook runs `agent-hook.mjs` on `write_file`, `replace` and `run_shell_command`, a
 blocks the call with the reason. Gemini fingerprints project hooks: review and accept them once,
 and again after a template update changes them. No session-start hook: Gemini injects only JSON
 `additionalContext`, and `AGENTS.md` already makes the agent run `status.mjs`.
+
+The event journal (`docs/harness/events.md`, ADR-0015) names the agent behind a refusal from the
+hook protocol, then from the `AGENT` / `AI_AGENT` convention, then from each harness's own
+environment markers, as agent-detection libraries list them. A harness that sets none is recorded
+as `unknown`, never as a human.
 
 ## Adding a harness
 

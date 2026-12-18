@@ -59,7 +59,8 @@ milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line 
 | `plan-check.mjs` | pre-commit (`--staged`), `verify`, CI | duplicate or malformed ids; unknown statuses; missing fields; `dependsOn` forward or unknown; work started before its dependencies are done; overlapping lines in progress; structural edits, checkpoint closings and lines marked `provided` without the human variables (on a merge: only those made by the resolution) |
 | `requirements-check.mjs` | pre-commit, `verify`, CI | a requirement cited by a finished line that is undefined or named by no test (owned files never count as coverage) |
 | `commit-msg.mjs` | commit-msg | non-Conventional headers; missing `Plan:` trailer; a completing commit whose header differs from the plan; two lines completed at once; `feat`/`chore` commits that reference a line without completing it; `<id>a` trailers on anything but a non-completing `refactor:` |
-| `agent-hook.mjs` | adapters (pre-tool-use) | edits and shell writes to owned paths; `--no-verify`, force push, history rewrites, `branch -D`, `clean -f`, hooks-path changes, `HARNESS_*` variables, project-specific forbidden commands |
+| `agent-hook.mjs` | adapters (pre-tool-use) | edits and shell writes to owned paths and to the event journal; `--no-verify`, force push, history rewrites, `branch -D`, `clean -f`, hooks-path changes, `HARNESS_*` variables, project-specific forbidden commands |
+| `events.mjs` | the human, skill `audit-harness` | nothing: summarises the event journal by rule (refusals, overrides, lines, actors) |
 | `verify.mjs` | before every commit (agent), pre-push and CI (`--ci`) | the plan (without the comparison with HEAD), the requirements, the staged guard and the project check; with `--ci`, the harness self-tests instead of the guard |
 
 Human variables: `HARNESS_HUMAN=1` (owned files, trailer-less commits), `HARNESS_PLAN_EDIT=1`
@@ -69,6 +70,13 @@ every local hook: the agent hook refuses it, as best a pattern match can. CI re-
 requirements checks, the project check and the self-tests, but not the per-commit rules (guard,
 `commit-msg`, plan changes against HEAD). On a shared repository, CODEOWNERS makes owned files and
 `plan.json` need the owner's review; require a review on every pull request for the rest.
+
+Every gate also appends one line to a local journal, `.git/common/harness/events.jsonl`, per refused
+run and per run that a human variable let pass by lifting a problem: rule ids, paths, the plan line,
+branch, head, a best-effort actor and session, and where the gate ran (`pre-commit`, `verify`,
+`hook`…), never commands, diffs or messages. It is shared by the lane worktrees, never committed, and
+fail-open: a gate behaves the same when it cannot be written. `events.mjs` summarises it for the
+human and skill `audit-harness` (ADR-0015, `template/docs/harness/events.md`).
 
 On a merge (a lane's `finish`, or a base branch merged into a lane), the guard and the staged plan
 check judge only the merge resolution: a problem counts when it appears against `HEAD` and against
@@ -94,3 +102,4 @@ is a structural plan edit when both parents changed the plan's structure.
 | `commands.check`, `.precommit` | Project check run by `verify`/`status`, fast check run by pre-commit |
 | `forbiddenCommands` | Extra `{ pattern, reason }` refused by the agent hook (deploys, secrets…) |
 | `lanes.root`, `.branchPrefix` | Where lane worktrees go (`{repo}` = repository name; must be outside it) and their branch prefix |
+| `events.enabled` | Record gate refusals and human overrides in the local event journal (default `true`) |

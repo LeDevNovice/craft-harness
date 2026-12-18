@@ -1,6 +1,7 @@
 #!/bin/sh
 # Deterministic gates, the same for every harness and every human. Never bypass with --no-verify.
 set -e
+export HARNESS_VIA=pre-commit # recorded in the event journal (docs/harness/events.md)
 node scripts/harness/guard.mjs
 node scripts/harness/plan-check.mjs --staged
 node scripts/harness/requirements-check.mjs

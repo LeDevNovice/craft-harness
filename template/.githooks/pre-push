@@ -1,4 +1,5 @@
 #!/bin/sh
 # The full definition of done before anything leaves the machine.
 set -e
+export HARNESS_VIA=pre-push # recorded in the event journal (docs/harness/events.md)
 node scripts/harness/verify.mjs --ci

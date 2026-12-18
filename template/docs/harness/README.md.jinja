@@ -51,6 +51,13 @@ messages), so require a review on every pull request too.
 4. Review each commit (a few minutes: the diff, the progress note, the review verdict), and at each
    checkpoint the evidence pack in `docs/plan/checkpoints/`.
 
+## What the gates record
+
+Each refusal by a gate, and each `HARNESS_*` override that lifted a refusal, adds a line to a local
+journal inside `.git`. It is never committed, and the agent does not read it.
+`node scripts/harness/events.mjs` summarises it by rule: what each gate stopped, and what you had
+to override. Skill `audit-harness` reads it. See `events.md`.
+
 ## Parallel lanes (optional)
 
 When several lines are independent, give them `dependsOn` and `touches` in the plan. Then ask the

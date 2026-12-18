@@ -213,3 +213,26 @@ Sources: [Exploring LLMs for requirements specification in an IT consulting comp
 [Böckeler, *Understanding spec-driven development*](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html) ·
 [SkillsBench](https://arxiv.org/abs/2602.12670) ·
 [Anthropic, skill authoring best practices](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/best-practices)
+
+## 13. Measure the harness with its own refusals
+
+**Finding.** Harness changes are now expected to follow evidence. Thoughtworks Radar Vol. 35 puts
+the *self-improving harness* and the *feedback flywheel* in Trial: traces and session feedback
+drive harness changes, and humans set the objectives and validate. It puts *harness quality
+evaluation* in Assess, which checks that guardrails actually work. It also warns against turning
+throughput into a target. Work on agentic harness engineering puts observability of components and
+decisions at the centre of harness evolution. Google's static-analysis teams treat a finding that
+developers take no action on as an *effective false positive*, measure that rate continuously, and
+keep an analyser only while it stays low. The nearest equivalent here is a refusal followed by a
+human override of the same rule. Logging guidance (OWASP) keeps secrets and source code out of such
+records.
+
+**Consequence.** Each gate appends one local line per refusal, and per human override, with a
+stable rule id and no command, diff or message. Lane worktrees share one journal, and the
+implementing agent never reads it. `events.mjs` gives the audit counts per rule: rules refused and
+not overridden, rules overridden as often as refused, rules that never fire (ADR-0015).
+
+Sources: [Thoughtworks Technology Radar, techniques](https://www.thoughtworks.com/radar/techniques) ·
+[Agentic Harness Engineering](https://arxiv.org/abs/2604.25850) ·
+[Sadowski et al., *Lessons from Building Static Analysis Tools at Google*](https://cacm.acm.org/magazines/2018/4/226371-lessons-from-building-static-analysis-tools-at-google/) ·
+[OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)

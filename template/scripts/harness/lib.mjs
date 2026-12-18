@@ -1,8 +1,8 @@
 // Shared helpers for the harness scripts. Node >= 22, no dependencies, any project language.
 // Every rule a script enforces is configured in harness.config.json (human-owned).
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 export const STATUSES = ["todo", "in_progress", "done", "provided", "blocked"];
 export const DONE = new Set(["done", "provided"]);
@@ -25,6 +25,7 @@ const DEFAULTS = {
   commands: { check: null, precommit: null },
   forbiddenCommands: [],
   lanes: { root: "../{repo}-lanes", branchPrefix: "lane/" },
+  events: { enabled: true },
 };
 
 /** Repository root (works inside linked worktrees too). */
@@ -45,6 +46,7 @@ export function config() {
     thresholds: { ...DEFAULTS.thresholds, ...raw.thresholds },
     commands: { ...DEFAULTS.commands, ...raw.commands },
     lanes: { ...DEFAULTS.lanes, ...raw.lanes },
+    events: { ...DEFAULTS.events, ...raw.events },
   };
   return cached;
 }
@@ -208,4 +210,116 @@ export function fail(title, problems) {
   for (const p of problems) console.error(`  - ${p}`);
   console.error("");
   process.exit(1);
+}
+
+// ---------- event journal (docs/harness/events.md) ----------
+// One JSON line per gate refusal, and per human override that suppressed at least one problem, in a
+// local file inside the git directory, shared by every worktree and never committed. Fail-open: the
+// journal never changes a gate's exit code or output.
+
+const MAX_PROBLEMS = 20;
+const MAX_BYTES = 4000;
+
+/** Absolute path of the journal ($GIT_COMMON_DIR/common/harness/events.jsonl), or null outside git. */
+export function journalPath() {
+  const path = git(["rev-parse", "--git-path", "common/harness/events.jsonl"], { allowFail: true });
+  return path ? resolve(path) : null; // git prints it relative to the current directory
+}
+
+/** Records the refusal, then prints the messages and exits 1. Problems are { rule, message, path? }. */
+export function refuse(gate, title, problems, context = {}) {
+  record({ ...context, event: "refusal", gate, problems });
+  fail(
+    title,
+    problems.map((p) => p.message),
+  );
+}
+
+/**
+ * Records the problems a human variable suppressed in a run that passed; nothing when none was, and
+ * nothing for the repository's first commit, which is the harness itself.
+ */
+export function recordOverride(gate, suppressed, context = {}) {
+  if (!suppressed.length) return;
+  if (git(["rev-parse", "--verify", "--quiet", "HEAD"], { allowFail: true }) === null) return;
+  record({ ...context, event: "override", gate, problems: suppressed });
+}
+
+export function record({ event, gate, problems, line, actor, session, via }) {
+  try {
+    if (config().events.enabled === false) return;
+    const path = journalPath();
+    if (!path) return;
+    const kept = problems.map(({ rule, path: file }) => (file ? { rule, path: file } : { rule }));
+    const entry = {
+      v: 1,
+      ts: new Date().toISOString(),
+      event,
+      gate,
+      problems: kept.slice(0, MAX_PROBLEMS),
+      dropped: Math.max(0, kept.length - MAX_PROBLEMS),
+      line: line === undefined ? currentLine() : line,
+      branch: git(["symbolic-ref", "--short", "-q", "HEAD"], { allowFail: true }),
+      head: git(["rev-parse", "--short", "HEAD"], { allowFail: true }),
+      actor: actor ?? detectActor(),
+      session: session ?? detectSession(),
+      via: via ?? (process.env.HARNESS_VIA || "cli"),
+    };
+    let text = JSON.stringify(entry);
+    while (Buffer.byteLength(text) > MAX_BYTES && entry.problems.length) {
+      entry.problems.pop();
+      entry.dropped++;
+      text = JSON.stringify(entry);
+    }
+    mkdirSync(dirname(path), { recursive: true });
+    appendFileSync(path, `${text}\n`);
+  } catch {
+    // Fail-open, silently: a gate's output is the same with or without the journal.
+  }
+}
+
+/** Plan line being worked on: the lane's, the one whose status this change moves, or the one in progress. */
+function currentLine() {
+  try {
+    const { lanes, planIdPattern } = config();
+    const branch = git(["symbolic-ref", "--short", "-q", "HEAD"], { allowFail: true }) ?? "";
+    const id = branch.slice(lanes.branchPrefix.length);
+    if (branch.startsWith(lanes.branchPrefix) && new RegExp(`^${planIdPattern}$`).test(id)) return id;
+    const head = readPlanAt("HEAD");
+    const before = new Map(head ? lines(head).map((l) => [l.id, l.status]) : []);
+    const moved = lines(readPlanStaged()).filter(
+      (l) => before.has(l.id) && before.get(l.id) !== l.status && STARTED.has(l.status),
+    );
+    if (moved.length === 1) return moved[0].id;
+    const open = lines(readPlanWorkingTree()).filter((l) => l.status === "in_progress");
+    return open.length === 1 ? open[0].id : null;
+  } catch {
+    return null;
+  }
+}
+
+// Agent markers, as agent-detection libraries list them (docs/harness-support.md). Best effort: an
+// unknown actor is recorded as "unknown", never as a human.
+const AGENT_MARKERS = [
+  ["claude-code", ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"]],
+  ["codex", ["CODEX_THREAD_ID", "CODEX_SANDBOX", "CODEX_CI"]],
+  ["gemini-cli", ["GEMINI_CLI"]],
+  ["cursor", ["CURSOR_AGENT"]],
+];
+
+export function detectActor(env = process.env) {
+  const declared = (env.AGENT || env.AI_AGENT || "").toLowerCase(); // agents.md #136, @vercel/detect-agent
+  if (declared && !/^(1|true)$/.test(declared)) {
+    // Values may carry a version (claude-code@2.1, claude-code_2-1-352_agent): keep the agent's name.
+    const known = [...AGENT_MARKERS.map(([name]) => name), "github-copilot", "claude", "gemini"];
+    const name = known.find((k) => declared.startsWith(k));
+    if (name) return { claude: "claude-code", gemini: "gemini-cli" }[name] ?? name;
+    return declared.replace(/[^a-z0-9.-]+/g, "-").slice(0, 40);
+  }
+  for (const [name, markers] of AGENT_MARKERS) if (markers.some((m) => env[m])) return name;
+  return "unknown";
+}
+
+export function detectSession(env = process.env) {
+  return env.CLAUDE_CODE_SESSION_ID || env.CODEX_THREAD_ID || null;
 }

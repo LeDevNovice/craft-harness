@@ -154,6 +154,15 @@ function runVariant({ data }, dir) {
   expectRefused(sh("git", ["commit", "-q", "-m", `test: rename\n\nPlan: ${plan}1.1`]), `tests naming ${req}-01 were removed`);
   must("git", ["reset", "-q", "--hard"], dir);
 
+  // The journal kept every refusal and human override of the cycle, by rule id (docs/harness/events.md).
+  const journal = JSON.parse(must("node", ["scripts/harness/events.mjs", "--json"], dir));
+  const counted = (kind, rule) => journal.rules.find((r) => r.rule === rule)?.[kind] ?? 0;
+  for (const rule of ["commit.trailer-missing", "guard.owned-file", "hook.bypass-hooks", "commit.message-not-planned", "guard.requirement-tests-removed"])
+    if (!counted("refusals", rule)) throw new Error(`no refusal recorded for ${rule}:\n${JSON.stringify(journal, null, 2)}`);
+  for (const rule of ["plan.structural-edit", "plan.human-gate", "guard.owned-file"])
+    if (!counted("overrides", rule)) throw new Error(`no override recorded for ${rule}:\n${JSON.stringify(journal, null, 2)}`);
+  console.log(`  ✔ journal: ${journal.events} events, ${journal.rules.length} rules`);
+
   const status = sh("node", ["scripts/harness/status.mjs"]);
   if (status.code !== 0 || !status.out.includes("plan complete")) throw new Error(`status after the cycle:\n${status.out}`);
   must("node", ["scripts/harness/verify.mjs", "--ci"], dir);
