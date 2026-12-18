@@ -5,19 +5,23 @@ its own. Assumptions go stale as models improve, so each one is written down wit
 shows it still holds and the experiment that would let you drop it. Skill `audit-harness` walks this
 table; you decide.
 
+Signals named by rule id are counted in the local event journal: `node scripts/harness/events.mjs`
+(see `events.md`). A rule whose refusals are mostly overridden blocks valid work; a rule that never
+fires over several milestones is a candidate for an experiment.
+
 | Component | Assumption | Signal it is load-bearing | Experiment to drop or relax it |
 | --- | --- | --- | --- |
 | One plan line per session, fresh context | Long sessions degrade: context fills, early instructions fade, failed attempts pollute | Lines finished in one session without rework; rework when sessions run long | Run two consecutive small lines in one session on a throwaway branch; compare review findings |
 | `status.mjs` at session start | A new session does not know where the work stands | Agent starts on the right line without exploring | Start a session without it; count exploratory tool calls |
-| Plan in JSON, agent edits `status`/`notes` only | Agents rewrite or reorder a Markdown task list, declare victory early | `plan-check` refusals; lines skipped or merged | None advised: costs nothing |
-| Planned commit message, `Plan:` trailer | Without a fixed unit, scope drifts and history stops being reviewable | `commit-msg` refusals for scope | Relax to "trailer only" for one milestone |
+| Plan in JSON, agent edits `status`/`notes` only | Agents rewrite or reorder a Markdown task list, declare victory early | `plan.structural-edit`, `plan.structure`, `plan.dependency` refusals; lines skipped or merged | None advised: costs nothing |
+| Planned commit message, `Plan:` trailer | Without a fixed unit, scope drifts and history stops being reviewable | `commit.must-complete`, `commit.completes-several`, `commit.message-not-planned` refusals | Relax to "trailer only" for one milestone |
 | Test-first loop (skill `implement-line`) | Tests written after code mirror the code, not the requirement | Review finds tests asserting copied values | Compare mutation scores of lines done test-first vs test-after |
-| Pre-commit guard on tests and thresholds | Under pressure to pass, agents delete, skip or bend tests | Guard refusals in sessions; special-casing found in review | None advised: reward hacking is measured in current models |
-| Requirements check | Without traceability, cited rules go untested | Uncovered ids caught before commit | Drop if review never finds an untested requirement over two milestones |
+| Pre-commit guard on tests and thresholds | Under pressure to pass, agents delete, skip or bend tests | `guard.test-skipped`, `guard.test-file-deleted`, `guard.requirement-tests-removed`, `guard.threshold-changed` refusals; special-casing found in review | None advised: reward hacking is measured in current models |
+| Requirements check | Without traceability, cited rules go untested | `requirements.untested-id`, `requirements.undefined-id` refusals | Drop if review never finds an untested requirement over two milestones |
 | Fresh-context reviewer (skill `review-change`) | A model grading its own work approves its own mistakes | `BLOCK` verdicts that led to real fixes | Skip review on `refactor:`/`docs:` lines for a milestone; then on small `feat:` lines |
 | Review limited to categories 1–5 | Unbounded review drives over-engineering | Findings stay actionable | Widen categories if real defects reach checkpoints |
 | Skill `decide` and `Decision:` lines | Agents pick their first idea silently | Decisions that a reviewer or the human would have challenged | Drop the two-option rule if decisions are consistently sound |
-| Human-owned files + agent hook | Agents "fix" a spec or a gate instead of the code | Hook refusals; owned-file guard refusals | None advised: the boundary is the point |
+| Human-owned files + agent hook | Agents "fix" a spec or a gate instead of the code | `hook.owned-file`, `hook.shell-write-owned`, `guard.owned-file` refusals that were not overridden | None advised: the boundary is the point |
 | Stop conditions | Agents push through ambiguity and produce plausible wrong code | Useful stop reports; few false stops | Remove a condition that only produces false stops |
 | Specs drafted as sourced proposals (skill `draft-specs`) | Drafting from a brief, a model fills the gaps with plausible inventions and writes vague or untestable rules | Statements you strike or rewrite at adoption; questions whose answer changed the specs | Draft the next specs from the same material without the source and question rules; count what you strike |
 | Human checkpoints | The plan needs product feedback the agent cannot get | Plans changed after a checkpoint | Space checkpoints further apart |

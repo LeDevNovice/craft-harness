@@ -50,6 +50,7 @@ This page records what was kept, what was generalized, what changed and what was
 | `draft-specs` skill writing proposals | Same contract one step earlier: specs drafted from the human's material, every statement sourced |
 | CODEOWNERS on owned paths | Local human variables are an honour system; the server makes ownership hold |
 | Copier instead of copying a kit into an empty repo | Projects receive later improvements with `copier update` |
+| Gates record refusals and human overrides in a local event journal, by rule id | Deux Places had no record of what its gates refused or what was overridden; the audit needs counts, not memory |
 
 ## Left out
 

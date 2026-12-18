@@ -17,11 +17,13 @@ const steps = [
   ...(commands.check ? [["project check", commands.check]] : []),
 ];
 
+// Tells the event journal where a refusal came from (pre-push runs verify --ci and keeps its own).
+const env = { ...process.env, HARNESS_VIA: process.env.HARNESS_VIA || (ci ? "ci" : "verify") };
 const results = [];
 for (const [name, command] of steps) {
   console.log(`\n── ${name}: ${command}`);
   try {
-    execSync(command, { stdio: "inherit", cwd: repoRoot() });
+    execSync(command, { stdio: "inherit", cwd: repoRoot(), env });
     results.push([name, true]);
   } catch {
     results.push([name, false]);

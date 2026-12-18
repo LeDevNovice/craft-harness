@@ -4,21 +4,36 @@
 // gates. It is a convenience: the git hooks and CI stay the authority for every harness.
 // Protocol: JSON on stdin; exit 2 + reason on stderr refuses the call (Claude Code, Codex, Gemini CLI);
 // Cursor's beforeShellExecution gets a JSON permission answer on stdout.
-import { HUMAN_VARIABLES, config, matchesAny, repoPath, repoRoot } from "./lib.mjs";
+import { dirname, resolve, sep } from "node:path";
+import {
+  HUMAN_VARIABLES,
+  config,
+  detectActor,
+  journalPath,
+  matchesAny,
+  record,
+  repoPath,
+  repoRoot,
+} from "./lib.mjs";
 
 const BUILT_IN_FORBIDDEN = [
   // git accepts any unambiguous prefix of a long option (--no-ver) and clustered short flags (-nm).
   [
     /--no-v(?:e(?:r(?:i(?:fy?)?)?)?)?\b|\bgit\s+commit\b[^|;&]*\s-[a-zA-Z]*n[a-zA-Z]*\b/,
     "bypassing git hooks",
+    "hook.bypass-hooks",
   ],
-  [/\bgit\s+push\b[^|;&]*\s(--force\b|--force-with-lease\b|-f\b)/, "force push"],
-  [/\bgit\s+(reset\s+--hard|rebase\b|filter-branch|filter-repo|commit\b[^|;&]*--amend)/, "rewriting history"],
-  [/\bgit\s+branch\b[^|;&]*\s-D\b/, "force-deleting a branch"],
-  [/\bgit\s+clean\b[^|;&]*\s-[a-zA-Z]*f/, "deleting untracked files"],
+  [/\bgit\s+push\b[^|;&]*\s(--force\b|--force-with-lease\b|-f\b)/, "force push", "hook.force-push"],
+  [
+    /\bgit\s+(reset\s+--hard|rebase\b|filter-branch|filter-repo|commit\b[^|;&]*--amend)/,
+    "rewriting history",
+    "hook.rewrite-history",
+  ],
+  [/\bgit\s+branch\b[^|;&]*\s-D\b/, "force-deleting a branch", "hook.branch-force-delete"],
+  [/\bgit\s+clean\b[^|;&]*\s-[a-zA-Z]*f/, "deleting untracked files", "hook.clean"],
   // git config keys are case-insensitive: core.hookspath is the same key.
-  [/\bcore\.hookspath\b/i, "changing the git hooks path"],
-  [new RegExp(`\\b(${HUMAN_VARIABLES.join("|")})=`), "human-only override variable"],
+  [/\bcore\.hookspath\b/i, "changing the git hooks path", "hook.hooks-path"],
+  [new RegExp(`\\b(${HUMAN_VARIABLES.join("|")})=`), "human-only override variable", "hook.human-variable"],
 ];
 
 let input = "";
@@ -28,19 +43,26 @@ const root = repoRoot();
 const { ownedPaths, forbiddenCommands } = config();
 const forbidden = [
   ...BUILT_IN_FORBIDDEN,
-  ...forbiddenCommands.map(({ pattern, reason }) => [new RegExp(pattern), reason]),
+  ...forbiddenCommands.map(({ pattern, reason }) => [new RegExp(pattern), reason, "hook.forbidden-command"]),
 ];
 
 const event = payload.hook_event_name;
 const tool = payload.tool_name;
 const args = payload.tool_input ?? {};
 
+// The journal (docs/harness/events.md) is the evidence of the agent's own refusals: refuse writing it.
+const journal = journalPath();
+const gitCommonDir = journal ? dirname(dirname(dirname(journal))) : null;
+
 if (event === "beforeShellExecution") {
   // Cursor: command at top level, answer on stdout.
-  const why = commandProblem(String(payload.command ?? ""));
+  const found = commandProblem(String(payload.command ?? ""));
+  if (found) recordRefusal(found);
   console.log(
     JSON.stringify(
-      why ? { permission: "deny", user_message: why, agent_message: refusal(why) } : { permission: "allow" },
+      found
+        ? { permission: "deny", user_message: found.why, agent_message: refusal(found.why) }
+        : { permission: "allow" },
     ),
   );
   process.exit(0);
@@ -54,7 +76,8 @@ const problem = ["Edit", "Write", "MultiEdit", "NotebookEdit", "write_file", "re
       ? commandProblem(String(args.command ?? ""))
       : null;
 if (problem) {
-  console.error(refusal(problem));
+  recordRefusal(problem);
+  console.error(refusal(problem.why));
   process.exit(2);
 }
 process.exit(0);
@@ -63,34 +86,73 @@ function refusal(why) {
   return `Refused by scripts/harness/agent-hook.mjs: ${why}. Stop and report to the human instead (AGENTS.md › Boundaries).`;
 }
 
+/** Rule id and path only: the command text and the edit never reach the journal. */
+function recordRefusal({ rule, path }) {
+  record({
+    event: "refusal",
+    gate: "agent-hook",
+    problems: [{ rule, path }],
+    actor: hookActor(),
+    session: payload.session_id ?? payload.conversation_id ?? undefined,
+    via: "hook",
+  });
+}
+
+/** The protocol names the harness; otherwise its environment markers; else unknown. */
+function hookActor() {
+  if (event === "BeforeTool") return "gemini-cli";
+  if (event === "beforeShellExecution") return "cursor";
+  if (tool === "apply_patch") return "codex";
+  const fromEnvironment = detectActor();
+  if (fromEnvironment !== "unknown") return fromEnvironment;
+  return process.env.CLAUDE_PROJECT_DIR ? "claude-code" : "unknown";
+}
+
 function pathProblem(path) {
-  const rel = path ? repoPath(String(path), root) : null;
-  return rel && matchesAny(rel, ownedPaths) ? `${rel} is a human-owned file` : null;
+  if (!path) return null;
+  if (journal && resolve(root, String(path)) === journal)
+    return { rule: "hook.journal", why: "the event journal is written by the gates only" };
+  const rel = repoPath(String(path), root);
+  return rel && matchesAny(rel, ownedPaths)
+    ? { rule: "hook.owned-file", path: rel, why: `${rel} is a human-owned file` }
+    : null;
 }
 
 function patchProblem(patch) {
   // Codex apply_patch envelope: "*** Add File: p", "*** Update File: p", "*** Delete File: p", "*** Move to: p".
   for (const match of patch.matchAll(/^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gm)) {
-    const why = pathProblem(match[1].trim());
-    if (why) return why;
+    const found = pathProblem(match[1].trim());
+    if (found) return found;
   }
   return null;
 }
 
 function commandProblem(command) {
-  for (const [re, why] of forbidden) if (re.test(command)) return why;
-  // Heuristic: a shell write whose target is a human-owned path. The pre-commit guard catches the rest.
-  for (const target of writeTargets(command)) {
+  for (const [re, why, rule] of forbidden) if (re.test(command)) return { rule, why };
+  // Heuristic: a shell write whose target is a human-owned path or the journal. The gates catch the rest.
+  for (const { target, removes } of writeTargets(command)) {
+    const absolute = resolve(root, target);
+    if (journal && (absolute === journal || (removes && encloses(absolute, journal))))
+      return { rule: "hook.journal", why: "the event journal is written by the gates only" };
     const rel = repoPath(target, root);
-    if (rel && matchesAny(rel, ownedPaths)) return `shell write to ${rel}, a human-owned file`;
+    if (rel && matchesAny(rel, ownedPaths))
+      return { rule: "hook.shell-write-owned", path: rel, why: `shell write to ${rel}, a human-owned file` };
   }
   return null;
+}
+
+/** A directory inside the git directory that contains the file (rm -r .git/common, rm -rf .git). */
+function encloses(directory, file) {
+  return (
+    (directory === gitCommonDir || directory.startsWith(gitCommonDir + sep)) &&
+    file.startsWith(directory + sep)
+  );
 }
 
 /** Paths a command writes to: redirections, tee, in-place editors, rm/truncate/chmod, last arg of mv/cp/ln. */
 function writeTargets(command) {
   const targets = [];
-  for (const match of command.matchAll(/>>?\s*([^\s;&|<>]+)/g)) targets.push(match[1]);
+  for (const match of command.matchAll(/>>?\s*([^\s;&|<>]+)/g)) targets.push({ target: match[1] });
   for (const segment of command.split(/&&|\|\||[;|&]/)) {
     const words = segment
       .trim()
@@ -99,11 +161,13 @@ function writeTargets(command) {
       .filter(Boolean);
     const operands = words.slice(1).filter((w) => !w.startsWith("-") && !w.startsWith(">"));
     const name = words[0];
-    if (["tee", "rm", "truncate", "chmod", "unlink"].includes(name)) targets.push(...operands);
-    else if (["mv", "cp", "ln", "install"].includes(name) && operands.length)
-      targets.push(...(name === "mv" ? operands : operands.slice(-1)));
+    const add = (paths, removes = false) => targets.push(...paths.map((target) => ({ target, removes })));
+    if (["rm", "unlink"].includes(name)) add(operands, true);
+    else if (["tee", "truncate", "chmod"].includes(name)) add(operands);
+    else if (name === "mv" && operands.length) add(operands, true);
+    else if (["cp", "ln", "install"].includes(name) && operands.length) add(operands.slice(-1));
     else if ((name === "sed" || name === "perl") && words.some((w) => /^-[a-zA-Z]*i/.test(w)))
-      targets.push(...operands.slice(1));
+      add(operands.slice(1));
   }
   return targets;
 }

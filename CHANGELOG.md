@@ -6,6 +6,13 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Gates
 
+- Every gate records its refusals, and each `HARNESS_*` override that lifted one, in a local event
+  journal, `.git/common/harness/events.jsonl`: rule ids, paths, plan line, branch, head, a
+  best-effort actor and session, and where the gate ran. Never commands, diffs or messages. Shared
+  by lane worktrees, never committed, fail-open, and the agent hook refuses writes to it.
+  `node scripts/harness/events.mjs [--since <date>] [--json]` summarises it by rule; skill
+  `audit-harness` reads it, and the assumptions register names the rule ids each signal counts.
+  Turn it off with `"events": { "enabled": false }` (ADR-0015, #24).
 - Lanes that hold a human-approved change integrate again. During a merge, the guard and
   `plan-check --staged` judge only the merge resolution, a problem that appears against `HEAD` and
   against every merged parent. Before, `lanes.mjs finish` judged the lane's whole diff again without
@@ -22,6 +29,8 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Upgrading
 
+- `uvx copier update` adds `"events": { "enabled": true }` to `harness.config.json` (a human-owned
+  file, so commit the update with `HARNESS_HUMAN=1`); the journal starts with the next refusal.
 - `uvx copier update` adds `saveExact: true` to `pnpm-workspace.yaml` and deletes `.npmrc`, even
   when you added lines of your own to it (a private registry, an auth token reference). If you did,
   restore it (`git checkout HEAD -- .npmrc`) and remove only the template's two lines. Then

@@ -48,10 +48,16 @@ export function planOf(...lines) {
   return { version: 1, milestones: [{ id: "M1", title: "First", lines }] };
 }
 
-/** Clean environment: no human override leaks from the shell running the tests. */
-function env(extra = {}) {
+// Variables that name the agent running the tests: the journal's actor must not depend on them.
+const AGENT_VARIABLE =
+  /^(AGENT|AI_AGENT|CLAUDECODE|CLAUDE_CODE_.*|CLAUDE_PROJECT_DIR|CODEX_.*|GEMINI_CLI|CURSOR_AGENT)$/;
+
+/** Clean environment: no human override or agent marker leaks from the shell running the tests. */
+export function env(extra = {}) {
   const clean = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith("HARNESS_") && !k.startsWith("GIT_")),
+    Object.entries(process.env).filter(
+      ([k]) => !k.startsWith("HARNESS_") && !k.startsWith("GIT_") && !AGENT_VARIABLE.test(k),
+    ),
   );
   return {
     ...clean,

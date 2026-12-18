@@ -41,13 +41,13 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .claude/  .codex/  .gemini/  harness adapters: session-start status, pre-tool-use refusals, reviewer subagent
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
-                           agent-hook · lanes · review-prompt · install  (Node ≥ 22, no dependencies, 37 self-tests)
+                           agent-hook · lanes · review-prompt · events · install  (Node ≥ 22, no dependencies, 56 self-tests)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
 docs/requirements.md       numbered, testable rules, each traced to a test               (human-owned)
 docs/adr/                  short MADR decisions                                           (human-owned)
 docs/plan/plan.json        milestones → lines; the agent edits status and notes only
 docs/plan/progress/        one evidence note per line
-docs/harness/              human guide · assumptions register · security
+docs/harness/              human guide · assumptions register · event journal · security
 .github/                   CI running the same gate · CODEOWNERS on owned paths · PR template ·
                            Copilot setup steps (when Copilot is selected)
 ```
@@ -69,6 +69,7 @@ JVM and .NET are preconfigured).
  gates ───► pre-commit: guard · plan-check · requirements-check · project precommit
             commit-msg: planned message, one line per commit, Plan trailer
             pre-push / CI: verify --ci (self-tests, plan, requirements, project check)
+            every refusal and human override → local journal (.git) → events.mjs → audit-harness
                                               │
  human ───► reviews each commit; decides at checkpoints (close-milestone evidence pack)
 ```
