@@ -16,7 +16,8 @@ const BUILT_IN_FORBIDDEN = [
   [/\bgit\s+(reset\s+--hard|rebase\b|filter-branch|filter-repo|commit\b[^|;&]*--amend)/, "rewriting history"],
   [/\bgit\s+branch\b[^|;&]*\s-D\b/, "force-deleting a branch"],
   [/\bgit\s+clean\b[^|;&]*\s-[a-zA-Z]*f/, "deleting untracked files"],
-  [/\bcore\.hooksPath\b/, "changing the git hooks path"],
+  // git config keys are case-insensitive: core.hookspath is the same key.
+  [/\bcore\.hookspath\b/i, "changing the git hooks path"],
   [new RegExp(`\\b(${HUMAN_VARIABLES.join("|")})=`), "human-only override variable"],
 ];
 

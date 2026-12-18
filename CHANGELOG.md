@@ -4,6 +4,11 @@ Versions are git tags; `copier update` moves a project between them.
 
 ## Unreleased
 
+### Gates
+
+- The agent hook refuses `core.hooksPath` in any letter case (`git -c core.hookspath=…`): git
+  config keys are case-insensitive, and the lowercase spelling slipped through (#22).
+
 ### TypeScript profile
 
 - Added dependencies keep an exact version again: `saveExact: true` moves to `pnpm-workspace.yaml`,
