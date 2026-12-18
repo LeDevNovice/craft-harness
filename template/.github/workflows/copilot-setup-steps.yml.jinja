@@ -29,7 +29,10 @@ jobs:
 
       - name: Install pnpm and dependencies
         run: |
-          npm install -g "$(node -p "require('./package.json').packageManager")"
+          # packageManager is input, not a command: install only a pinned pnpm (docs/harness/security.md).
+          pm="$(node -p "require('./package.json').packageManager")"
+          [[ "$pm" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::packageManager must be pnpm@x.y.z, got '$pm'"; exit 1; }
+          npm install -g "$pm"
           pnpm install --frozen-lockfile
 {%- else %}
           node-version: 22

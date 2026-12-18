@@ -30,6 +30,8 @@ If the existing structure makes the change hard, restructure first in a separate
 ## 4. Decide explicitly
 Any choice the line, specs or ADRs leave open → skill `decide`, recorded as `Decision:` in the
 commit body. Structural choices (new dependency, layer, cross-module pattern) → stop and report.
+A dependency the line does not name is refused at install and at commit: report it as skill
+`decide` step 8 says, and never work around it (vendored copy, `npx`, another manager).
 
 ## 5. Verify with evidence
 - `node scripts/harness/verify.mjs`, then the line's own verification (integration test, end-to-end

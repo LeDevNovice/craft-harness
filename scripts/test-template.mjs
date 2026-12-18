@@ -77,7 +77,8 @@ function runVariant({ data }, dir) {
   p.milestones.push({
     id: `${plan}1`,
     title: "First slice",
-    lines: [{ id: `${plan}1.1`, message: "feat(core): greet a visitor by name", content: `${req}-01`, verification: "unit test", status: "todo" }],
+    // The TypeScript line names the one dependency it may add.
+    lines: [{ id: `${plan}1.1`, message: "feat(core): greet a visitor by name", content: ts ? `${req}-01, coloured with picocolors` : `${req}-01`, verification: "unit test", status: "todo" }],
   });
   writeFileSync(planPath, `${JSON.stringify(p, null, 2)}\n`);
   writeFileSync(join(dir, "docs/requirements.md"), `# Requirements\n\n- **${req}-01** A visitor is greeted by name.\n`);
@@ -109,6 +110,14 @@ function runVariant({ data }, dir) {
     expectRefused(sh("node", ["scripts/harness/verify.mjs"]), "✖ project check");
     must("git", ["reset", "-q", "--hard"], dir);
     rmSync(join(dir, "src/broken.ts"));
+    // A dependency the line does not name is refused at the tool call and at commit.
+    const install = sh("node", ["scripts/harness/agent-hook.mjs"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "pnpm add left-pad" } }));
+    if (install.code !== 2 || !install.out.includes("a dependency is the human's decision")) throw new Error(`agent hook did not refuse pnpm add left-pad:\n${install.out}`);
+    console.log("  ✔ refused: pnpm add of a package the line does not name");
+    addDependency(dir, "left-pad", "1.3.0");
+    must("git", ["add", "-A"], dir);
+    expectRefused(sh("git", ["commit", "-q", "-m", `fix: pad\n\nPlan: ${plan}1.1`]), 'new dependency "left-pad"');
+    must("git", ["reset", "-q", "--hard"], dir);
   }
   const hook = sh("node", ["scripts/harness/agent-hook.mjs"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "git commit --no-verify -m x" } }));
   if (hook.code !== 2) throw new Error("agent hook did not refuse --no-verify");
@@ -141,12 +150,14 @@ function runVariant({ data }, dir) {
     mkdirSync(join(dir, "tests"), { recursive: true });
     writeFileSync(join(dir, testFile), `def test_greet():\n    """${req}-01 — a visitor is greeted by name."""\n    assert "Hello, Ada!" == "Hello, Ada!"\n`, { flag: "w" });
   }
+  if (ts) addDependency(dir, "picocolors", "1.1.1"); // named by the line: accepted
   setStatus(planPath, `${plan}1.1`, "done");
   writeFileSync(join(dir, `docs/plan/progress/${plan}1.1.md`), `# ${plan}1.1 · done\nEvidence: verify green.\n`);
   must("node", ["scripts/harness/verify.mjs"], dir);
   must("git", ["add", "-A"], dir);
   expectRefused(sh("git", ["commit", "-q", "-m", `feat(core): greet visitors\n\nPlan: ${plan}1.1`]), "exactly the planned message");
   must("git", ["commit", "-q", "-m", `feat(core): greet a visitor by name\n\n${req}-01.\n\nPlan: ${plan}1.1`], dir);
+  if (ts) console.log("  ✔ accepted: picocolors, the dependency the line names");
 
   // Agent: weakening the new test afterwards is refused.
   writeFileSync(join(dir, testFile), readFileSync(join(dir, testFile), "utf8").replace(`${req}-01 — `, ""));
@@ -157,7 +168,7 @@ function runVariant({ data }, dir) {
   // The journal kept every refusal and human override of the cycle, by rule id (docs/harness/events.md).
   const journal = JSON.parse(must("node", ["scripts/harness/events.mjs", "--json"], dir));
   const counted = (kind, rule) => journal.rules.find((r) => r.rule === rule)?.[kind] ?? 0;
-  for (const rule of ["commit.trailer-missing", "guard.owned-file", "hook.bypass-hooks", "commit.message-not-planned", "guard.requirement-tests-removed"])
+  for (const rule of ["commit.trailer-missing", "guard.owned-file", "hook.bypass-hooks", "commit.message-not-planned", "guard.requirement-tests-removed", ...(ts ? ["hook.dependency-install", "guard.dependency-added"] : [])])
     if (!counted("refusals", rule)) throw new Error(`no refusal recorded for ${rule}:\n${JSON.stringify(journal, null, 2)}`);
   for (const rule of ["plan.structural-edit", "plan.human-gate", "guard.owned-file"])
     if (!counted("overrides", rule)) throw new Error(`no override recorded for ${rule}:\n${JSON.stringify(journal, null, 2)}`);
@@ -185,6 +196,12 @@ function setStatus(path, id, status) {
 function run(cmd, args, cwd, extra = {}, input) {
   const r = spawnSync(cmd, args, { cwd, env: { ...env, ...extra }, encoding: "utf8", input });
   return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+}
+
+function addDependency(dir, name, version) {
+  const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  pkg.dependencies = { ...pkg.dependencies, [name]: version };
+  writeFileSync(join(dir, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
 function must(cmd, args, cwd, extra = {}) {

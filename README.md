@@ -41,7 +41,7 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .claude/  .codex/  .gemini/  harness adapters: session-start status, pre-tool-use refusals, reviewer subagent
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
-                           agent-hook · lanes · review-prompt · events · install  (Node ≥ 22, no dependencies, 56 self-tests)
+                           agent-hook · lanes · review-prompt · events · install  (Node ≥ 22, no dependencies, 69 self-tests)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
 docs/requirements.md       numbered, testable rules, each traced to a test               (human-owned)
 docs/adr/                  short MADR decisions                                           (human-owned)

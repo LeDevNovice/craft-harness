@@ -1,0 +1,199 @@
+// Dependencies are the human's decision: the guard refuses unplanned ones at commit, the agent hook
+// before they install (docs/harness/security.md).
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, it } from "node:test";
+import { line, makeRepo, planOf } from "./helpers.mjs";
+
+let repo;
+afterEach(() => repo?.cleanup());
+
+const manifest = {
+  name: "project",
+  packageManager: "pnpm@12.18.0",
+  devDependencies: { vitest: "5.1.1", prettier: "3.10.1" },
+};
+
+/** A repository whose package.json is committed, and whose M1.1 has the given human-owned content. */
+function withManifest(content = "Parse the input.") {
+  const r = makeRepo({ plan: planOf(line("M1.1", { content }), line("M1.2")) });
+  r.write("package.json", manifest);
+  const added = r.commit("chore: add package.json", { HARNESS_HUMAN: "1" });
+  if (added.code !== 0) throw new Error(added.out);
+  return r;
+}
+
+/** Completes M1.1 with the given package.json change (and optional plan notes), as the agent would. */
+function completeWith(r, change, { notes, env = {}, path = "package.json" } = {}) {
+  const pkg = JSON.parse(r.read(path));
+  change(pkg);
+  r.write(path, pkg);
+  r.setStatus("M1.1", "done");
+  if (notes) {
+    const plan = JSON.parse(r.read("docs/plan/plan.json"));
+    plan.milestones[0].lines[0].notes = notes;
+    r.write("docs/plan/plan.json", plan);
+  }
+  return r.commit("feat(core): do M1.1\n\nWhy.\n\nPlan: M1.1", env);
+}
+
+const refusedFor = (result, rule) => {
+  assert.notEqual(result.code, 0, `expected a refusal for ${rule}`);
+  assert.match(result.out, new RegExp(ruleMessage[rule]));
+};
+const ruleMessage = {
+  "guard.dependency-added": "new dependency",
+  "guard.dependency-source": "from outside the registry",
+  "guard.package-manager": "package manager changed",
+  "guard.dependency-override": "overrides and package-manager settings",
+};
+const addZod = (pkg) => (pkg.dependencies = { zod: "4.1.0" });
+
+describe("guard — dependencies", () => {
+  it("refuses a new dependency the plan line does not name", () => {
+    repo = withManifest();
+    refusedFor(completeWith(repo, addZod), "guard.dependency-added");
+  });
+
+  it("accepts a new dependency named by the line's content", () => {
+    repo = withManifest("Parse the input with zod.");
+    const r = completeWith(repo, addZod);
+    assert.equal(r.code, 0, r.out);
+  });
+
+  it("refuses a dependency named only in notes, which the agent writes", () => {
+    repo = withManifest();
+    refusedFor(completeWith(repo, addZod, { notes: "needs zod" }), "guard.dependency-added");
+  });
+
+  it("accepts an unplanned dependency with HARNESS_HUMAN=1", () => {
+    repo = withManifest();
+    const r = completeWith(repo, addZod, { env: { HARNESS_HUMAN: "1" } });
+    assert.equal(r.code, 0, r.out);
+  });
+
+  it("accepts a version change and a removal of declared dependencies", () => {
+    repo = withManifest();
+    const r = completeWith(repo, (pkg) => {
+      pkg.devDependencies.vitest = "5.2.0";
+      delete pkg.devDependencies.prettier;
+    });
+    assert.equal(r.code, 0, r.out);
+  });
+
+  it("refuses specifiers that leave the registry, even for a named dependency", () => {
+    for (const spec of ["github:colinhacks/zod", "file:../zod", "npm:zod-fork@4.1.0", "colinhacks/zod"]) {
+      repo = withManifest("Parse the input with zod.");
+      refusedFor(
+        completeWith(repo, (pkg) => (pkg.dependencies = { zod: spec })),
+        "guard.dependency-source",
+      );
+      repo.cleanup();
+    }
+    repo = null;
+  });
+
+  it("refuses a change to packageManager", () => {
+    repo = withManifest();
+    refusedFor(
+      completeWith(repo, (pkg) => (pkg.packageManager = "pnpm@12.19.0")),
+      "guard.package-manager",
+    );
+  });
+
+  it("refuses a change to pnpm overrides", () => {
+    repo = withManifest();
+    refusedFor(
+      completeWith(repo, (pkg) => (pkg.pnpm = { overrides: { vitest: "npm:evil@1.0.0" } })),
+      "guard.dependency-override",
+    );
+  });
+
+  it("applies the same rules to a nested workspace manifest, and accepts a name declared elsewhere", () => {
+    repo = withManifest();
+    mkdirSync(join(repo.dir, "packages/web"), { recursive: true });
+    repo.write("packages/web/package.json", { name: "web", devDependencies: {} });
+    refusedFor(
+      completeWith(repo, (pkg) => (pkg.dependencies = { "left-pad": "1.3.0" }), {
+        path: "packages/web/package.json",
+      }),
+      "guard.dependency-added",
+    );
+    repo.git("reset", "-q", "--hard");
+    repo.write("packages/web/package.json", { name: "web", devDependencies: { vitest: "5.1.1" } });
+    repo.setStatus("M1.1", "done");
+    const r = repo.commit("feat(core): do M1.1\n\nWhy.\n\nPlan: M1.1");
+    assert.equal(r.code, 0, r.out);
+  });
+
+  it("integrates a branch whose dependency its line named", () => {
+    repo = withManifest("Parse the input with zod.");
+    repo.git("switch", "-q", "-c", "side");
+    assert.equal(completeWith(repo, addZod).code, 0);
+    repo.git("switch", "-q", "main");
+    const merged = repo.run("git", ["merge", "--no-ff", "--no-edit", "side"]);
+    assert.equal(merged.code, 0, merged.out);
+  });
+});
+
+describe("agent hook — installing packages", () => {
+  const hook = (r, command) =>
+    r.node(
+      "agent-hook.mjs",
+      [],
+      {},
+      JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command } }),
+    );
+
+  it("refuses a package no manifest declares and the line does not name, in each ecosystem", () => {
+    repo = withManifest();
+    for (const command of [
+      "pnpm add left-pad",
+      "pnpm add -D left-pad@1.3.0",
+      "pnpm --filter web add left-pad",
+      "npm install --save-dev left-pad",
+      "yarn add left-pad",
+      "npx some-cli --help",
+      "pnpm dlx create-vite my-app",
+      "cd app && pnpm add left-pad",
+      "pip install requests==2.32.0",
+      "uv add httpx",
+      "uv pip install httpx",
+      "cargo add serde",
+      "go get github.com/acme/tool@v1.2.0",
+    ]) {
+      const r = hook(repo, command);
+      assert.equal(r.code, 2, command);
+      assert.match(r.out, /a dependency is the human's decision/, command);
+    }
+  });
+
+  it("accepts declared packages, local binaries, plain installs and packages the line in progress names", () => {
+    repo = withManifest("Parse the input with zod and validate with httpx.");
+    repo.setStatus("M1.1", "in_progress");
+    mkdirSync(join(repo.dir, "node_modules/.bin"), { recursive: true });
+    writeFileSync(join(repo.dir, "node_modules/.bin/tsc"), "");
+    for (const command of [
+      "pnpm add -D vitest",
+      "npx prettier --check .",
+      "npx tsc --noEmit",
+      "pnpm install",
+      "pnpm install --frozen-lockfile",
+      "npm ci",
+      "pnpm add zod@4.1.0",
+      "uv add httpx",
+      "echo pnpm add left-pad",
+    ]) {
+      const r = hook(repo, command);
+      assert.equal(r.code, 0, `${command}\n${r.out}`);
+    }
+  });
+
+  it("records the refusal under hook.dependency-install", () => {
+    repo = withManifest();
+    assert.equal(hook(repo, "pnpm add left-pad").code, 2);
+    const journal = repo.read(repo.git("rev-parse", "--git-path", "common/harness/events.jsonl"));
+    assert.match(journal.trim().split("\n").at(-1), /"rule":"hook\.dependency-install"/);
+  });
+});

@@ -1,17 +1,30 @@
 // pre-commit guard on the staged diff. Refuses, whatever the harness that produced the change:
 //   - edits to human-owned files (specs, requirements, ADRs, agent instructions, the harness itself);
 //   - deleted, focused or skipped tests, and tests that stop naming a requirement id;
-//   - weakened quality thresholds (type strictness, lint severity, coverage, budgets…).
-// Human overrides: HARNESS_HUMAN=1 (owned files), HARNESS_ALLOW_TEST_CHANGE=1 (tests and thresholds).
+//   - weakened quality thresholds (type strictness, lint severity, coverage, budgets…);
+//   - dependencies the plan line does not name, sources outside the registry, and changes to the
+//     package manager or to overrides (docs/harness/security.md).
+// Human overrides: HARNESS_HUMAN=1 (owned files, dependencies), HARNESS_ALLOW_TEST_CHANGE=1 (tests
+// and thresholds).
 // During a merge, only the merge resolution is judged (see below).
 // Test and threshold rules apply to files the agent may edit; owned files fall under the first rule.
 import {
+  DONE,
   config,
+  declaredDependencies,
   git,
   human,
   isTestFile,
+  leavesRegistry,
+  lineText,
+  lines,
+  manifestDependencies,
   matchesAny,
   mergeParents,
+  namesPackage,
+  readManifest,
+  readPlanAt,
+  readPlanStaged,
   recordOverride,
   refuse,
   requirementIdsIn,
@@ -22,9 +35,24 @@ if (git(["rev-parse", "--git-dir"], { allowFail: true }) === null) {
   process.exit(0);
 }
 
-const { ownedPaths, tests, thresholds } = config();
+const { ownedPaths, tests, thresholds, dependencies } = config();
 const skipPatterns = tests.skipPatterns.map((p) => new RegExp(p));
 const thresholdKeywords = thresholds.keywords.length ? new RegExp(thresholds.keywords.join("|"), "i") : null;
+
+// The plan lines this commit works on: in progress in the staged plan, or completed by this commit.
+// Only their human-owned fields count (lineText): `notes` is the agent's.
+const workedText = (() => {
+  try {
+    const head = readPlanAt("HEAD");
+    const before = new Map(head ? lines(head).map((l) => [l.id, l.status]) : []);
+    return lines(readPlanStaged())
+      .filter((l) => l.status === "in_progress" || (DONE.has(l.status) && !DONE.has(before.get(l.id))))
+      .map(lineText)
+      .join("\n");
+  } catch {
+    return "";
+  }
+})();
 
 // Outside a merge the staged diff is judged against HEAD. During a merge only the resolution is
 // judged: a problem counts when it appears against HEAD and against every merged parent (each parent's
@@ -52,6 +80,8 @@ function problemsAgainst(base) {
         path,
         message: `${path}: human-owned file (${kind}). Report the needed change instead of making it.`,
       });
+    if (kind !== "D" && matchesAny(path, dependencies.manifests))
+      for (const [key, problem] of manifestProblems(path, base ?? "HEAD")) owned.set(key, problem);
     if (kind === "D" && isTestFile(path) && !matchesAny(path, ownedPaths))
       tests.set(`deleted ${path}`, {
         rule: "guard.test-file-deleted",
@@ -115,3 +145,46 @@ const problems = [...(human.any() ? [] : ownedProblems), ...(human.testChange() 
 if (problems.length) refuse("guard", "pre-commit guard refused the commit", problems);
 recordOverride("guard", [...(human.any() ? ownedProblems : []), ...(human.testChange() ? testProblems : [])]);
 console.log("✔ guard: no human-owned file, test or threshold weakened");
+
+/**
+ * Dependency changes a human decides (lifted by HARNESS_HUMAN=1): a name no manifest declared at
+ * `base` and the worked line does not name; a specifier that leaves the registry; the package manager;
+ * overrides. Version changes of a registry dependency and removals pass: pnpm checks them at install.
+ */
+function manifestProblems(path, base) {
+  const problems = new Map();
+  const next = readManifest(path, ":");
+  if (!next) return problems;
+  const previous = readManifest(path, base) ?? {};
+  const known = declaredDependencies(base);
+  const before = manifestDependencies(previous);
+  for (const [name, spec] of manifestDependencies(next)) {
+    if (!known.has(name) && !namesPackage(workedText, name))
+      problems.set(`dependency ${name}`, {
+        rule: "guard.dependency-added",
+        path,
+        message: `${path}: new dependency "${name}" that the plan line does not name. Stop and report it (skill decide): a dependency is the human's decision`,
+      });
+    if (spec !== before.get(name) && leavesRegistry(name, spec))
+      problems.set(`source ${path} ${name} ${spec}`, {
+        rule: "guard.dependency-source",
+        path,
+        message: `${path}: "${name}": "${spec}" takes the package from outside the registry (git, URL, file, link, alias)`,
+      });
+  }
+  const changed = (read) => JSON.stringify(read(next) ?? null) !== JSON.stringify(read(previous) ?? null);
+  if (changed((m) => m.packageManager) || changed((m) => m.devEngines?.packageManager))
+    problems.set(`package-manager ${path}`, {
+      rule: "guard.package-manager",
+      path,
+      message: `${path}: the package manager changed (packageManager): CI installs it, so only the human changes it`,
+    });
+  for (const field of ["pnpm", "overrides", "resolutions"])
+    if (changed((m) => m[field]))
+      problems.set(`override ${path} ${field}`, {
+        rule: "guard.dependency-override",
+        path,
+        message: `${path}: "${field}" changed: overrides and package-manager settings are the human's`,
+      });
+  return problems;
+}

@@ -26,6 +26,7 @@ const DEFAULTS = {
   forbiddenCommands: [],
   lanes: { root: "../{repo}-lanes", branchPrefix: "lane/" },
   events: { enabled: true },
+  dependencies: { manifests: ["package.json", "**/package.json"] },
 };
 
 /** Repository root (works inside linked worktrees too). */
@@ -47,6 +48,7 @@ export function config() {
     commands: { ...DEFAULTS.commands, ...raw.commands },
     lanes: { ...DEFAULTS.lanes, ...raw.lanes },
     events: { ...DEFAULTS.events, ...raw.events },
+    dependencies: { ...DEFAULTS.dependencies, ...raw.dependencies },
   };
   return cached;
 }
@@ -141,6 +143,75 @@ export function requirementIdsIn(text) {
 
 export function lineText(line) {
   return [line.message, line.content, line.verification, ...(line.requirements ?? [])].join(" ");
+}
+
+// ---------- dependencies (docs/harness/security.md) ----------
+
+export const DEPENDENCY_FIELDS = [
+  "dependencies",
+  "devDependencies",
+  "optionalDependencies",
+  "peerDependencies",
+];
+
+/** Manifest paths at a ref ("HEAD", a commit), in the index (":") or in the working tree (null). */
+export function manifestPaths(ref) {
+  const args =
+    ref === null
+      ? ["ls-files", "--cached", "--others", "--exclude-standard"] // untracked manifests count too
+      : ref === ":"
+        ? ["ls-files"]
+        : ["ls-tree", "-r", "--name-only", ref];
+  const listed = git(["-c", "core.quotePath=false", ...args], { allowFail: true });
+  return (listed ? listed.split("\n") : []).filter((p) => matchesAny(p, config().dependencies.manifests));
+}
+
+/** A parsed package.json at a ref, in the index (":") or in the working tree (null); null when absent or not JSON. */
+export function readManifest(path, ref) {
+  try {
+    const raw =
+      ref === null
+        ? readFileSync(join(repoRoot(), path), "utf8")
+        : git(["show", `${ref === ":" ? "" : ref}:${path}`], { allowFail: true });
+    const parsed = raw === null ? null : JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** name → specifier, across the dependency fields of one manifest. */
+export function manifestDependencies(manifest) {
+  const found = new Map();
+  for (const field of DEPENDENCY_FIELDS)
+    for (const [name, spec] of Object.entries(manifest?.[field] ?? {}))
+      if (!found.has(name)) found.set(name, spec);
+  return found;
+}
+
+/** Every dependency name declared by any manifest at a ref, in the index or in the working tree. */
+export function declaredDependencies(ref) {
+  const names = new Set();
+  for (const path of manifestPaths(ref))
+    for (const name of manifestDependencies(readManifest(path, ref)).keys()) names.add(name);
+  return names;
+}
+
+/** Whether a text names a package as a whole word (`zod`, `@types/node`), not as part of another name. */
+export function namesPackage(text, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  return new RegExp(`(?<![\\w@/.-])${escaped}(?![\\w/-]|\\.\\w)`).test(String(text ?? ""));
+}
+
+/**
+ * Whether a specifier takes the package from somewhere else than the registry under its own name:
+ * git, GitHub shorthand, URL, file, link, JSR, or an npm: alias to another name.
+ */
+export function leavesRegistry(name, spec) {
+  const value = String(spec).trim();
+  if (/^(workspace|catalog):/.test(value)) return false;
+  if (value.startsWith("npm:")) return value.slice(4).replace(/^(@?[^@]+).*$/, "$1") !== name;
+  return value.includes(":") || value.includes("/");
 }
 
 // ---------- paths and globs ----------
