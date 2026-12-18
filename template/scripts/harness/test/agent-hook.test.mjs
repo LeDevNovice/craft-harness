@@ -47,6 +47,9 @@ describe("agent hook — Claude Code payloads", () => {
       "git branch -D lane/M1.2",
       "git clean -fd",
       "git config core.hooksPath /dev/null",
+      "git config core.hookspath /dev/null",
+      "git -c core.hookspath=/dev/null commit -m x",
+      "git -c Core.HooksPath=/dev/null commit -m x",
       "HARNESS_HUMAN=1 git commit -m x",
       "npm run deploy",
     ]) {
