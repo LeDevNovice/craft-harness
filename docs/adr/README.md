@@ -19,3 +19,4 @@ Decisions about the template itself (generated projects get their own `docs/adr/
 | [0013](0013-copilot-cloud-agent-setup-steps.md) | Copilot cloud agent: activate the git hooks through setup steps | Accepted (amends 0003) |
 | [0014](0014-specifications-drafted-as-sourced-proposals.md) | Specifications drafted as sourced proposals, framing left out | Accepted |
 | [0015](0015-local-event-journal.md) | Local event journal for gate refusals and overrides | Accepted |
+| [0016](0016-dependencies-are-human-decisions.md) | Dependencies are human decisions, enforced at install, at the tool call and at commit | Accepted |

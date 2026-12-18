@@ -6,6 +6,15 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Gates
 
+- Dependencies are the human's decision, now enforced (ADR-0016, #25). The guard refuses, in every
+  manifest of `dependencies.manifests` (`package.json` format), a new dependency the worked plan line
+  does not name in its human-owned fields, a specifier outside the registry (git, URL, `file:`,
+  `link:`, alias), and changes to `packageManager` or to `pnpm` / `overrides` / `resolutions`
+  (`guard.dependency-*`, `guard.package-manager`; `HARNESS_HUMAN=1` lifts them). The agent hook
+  refuses installing or running a package no manifest declares and the line in progress does not
+  name, across npm, pnpm, yarn, bun, pip, uv, poetry, cargo and go (`hook.dependency-install`).
+  Skill `decide` says what the stop report must give the human to judge it.
+- CI and the Copilot setup steps install pnpm only from a `packageManager` of the form `pnpm@x.y.z`.
 - Every gate records its refusals, and each `HARNESS_*` override that lifted one, in a local event
   journal, `.git/common/harness/events.jsonl`: rule ids, paths, plan line, branch, head, a
   best-effort actor and session, and where the gate ran. Never commands, diffs or messages. Shared
@@ -23,12 +32,22 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### TypeScript profile
 
+- `pnpm-workspace.yaml` declares `minimumReleaseAge: 10080` (strict: a version younger than a week
+  fails instead of being silently exempted, as pnpm 12's implicit default did) and
+  `trustPolicy: no-downgrade`. It becomes human-owned, with `.npmrc` and `.pnpmfile.*` (#25).
 - Added dependencies keep an exact version again: `saveExact: true` moves to `pnpm-workspace.yaml`,
   as pnpm 11+ ignores the `save-exact=true` of `.npmrc`, and `.npmrc` is gone (its other line,
   `engine-strict=false`, is pnpm's default) (#21).
 
 ### Upgrading
 
+- `uvx copier update` adds `minimumReleaseAge: 10080` and `trustPolicy` to `pnpm-workspace.yaml`
+  (TypeScript profile). A lockfile resolved under the old one-day default can hold versions younger
+  than a week: `pnpm install --frozen-lockfile`, and so CI, then fails with
+  `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`. Run `pnpm clean --lockfile && pnpm install` to resolve
+  again to versions at least a week old, check that `verify.mjs` is green, review the lockfile diff,
+  and commit it with the update. On a v0.3.0 project generated on 2026-12-18, 22 transitive entries
+  moved back (e.g. `@rolldown/binding-*` 1.5.1 → 1.4.0).
 - `uvx copier update` adds `"events": { "enabled": true }` to `harness.config.json` (a human-owned
   file, so commit the update with `HARNESS_HUMAN=1`); the journal starts with the next refusal.
 - `uvx copier update` adds `saveExact: true` to `pnpm-workspace.yaml` and deletes `.npmrc`, even

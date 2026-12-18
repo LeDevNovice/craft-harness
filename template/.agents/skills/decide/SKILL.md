@@ -24,3 +24,9 @@ documentation and measurements do. So a decision is made on evidence, written do
    `Decision: <choice> — over <rejected option(s)> because <attribute or evidence>.`
 8. **Escalate** (stop and report) when the choice adds a dependency, a layer or a pattern used
    across modules, changes a published interface, or contradicts an ADR: that needs a human ADR.
+   For a dependency, report what the human needs to judge it, not just its name:
+   - exact name, version, registry link, and where the project's official docs or repository point
+     to that name (a hallucinated or look-alike name is the attack);
+   - why existing code or the platform cannot do it, and the alternatives, "no dependency" included;
+   - last release, maintainers, install scripts, transitive count, licence;
+   - the plan line text the human would adopt to name it.
