@@ -86,6 +86,8 @@ output, and report: the human reviews and commits it.
 - `node scripts/harness/verify.mjs` — the definition-of-done gate (before every commit)
 - `node scripts/harness/review-prompt.mjs` — the fresh-context review prompt for the staged change
 - `node scripts/harness/risk.mjs` — the staged change's risk tier: `high` means the human commits it
+- `node scripts/harness/sandbox-check.mjs` — whether you run in a sandbox; there, read-only harness
+  files and a closed network are by design: report what you needed, never work around them
 - `node scripts/harness/lanes.mjs ready` — lines that can run in parallel (skill `run-lanes`)
 {%- if profile == 'typescript' %}
 - `pnpm check` — types, lint, format, boundaries, unit tests

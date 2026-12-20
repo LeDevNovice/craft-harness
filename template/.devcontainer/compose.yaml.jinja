@@ -1,0 +1,111 @@
+# The agent's sandbox (docs/harness/security.md › Sandbox). Human-owned.
+# `agent` sits only on the `sandbox` network, which has no route out and no external DNS. Its one
+# way out is `egress`, a proxy that allows HTTPS to the hosts in allowlist.txt and refuses the rest.
+name: {{ project_slug }}-sandbox
+
+# A read-only bind mount of a file or folder that must already exist on the host.
+x-read-only: &read-only
+  type: bind
+  read_only: true
+  bind:
+    create_host_path: false
+
+services:
+  agent:
+    build:
+      context: .
+      additional_contexts:
+        project: ..
+    command: sleep infinity
+    user: node
+    working_dir: /workspace
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - sandbox
+    depends_on:
+      - egress
+    environment:
+      HTTPS_PROXY: http://egress:3128
+      HTTP_PROXY: http://egress:3128
+      https_proxy: http://egress:3128
+      http_proxy: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1,::1
+      no_proxy: localhost,127.0.0.1,::1
+      # Identity only: no credentials enter the sandbox, and the human pushes from the host.
+      GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-}
+      GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-}
+      GIT_COMMITTER_NAME: ${GIT_COMMITTER_NAME:-${GIT_AUTHOR_NAME:-}}
+      GIT_COMMITTER_EMAIL: ${GIT_COMMITTER_EMAIL:-${GIT_AUTHOR_EMAIL:-}}
+{%- if 'claude-code' in harnesses %}
+      CLAUDE_CONFIG_DIR: /home/node/.claude
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+{%- endif %}
+    volumes:
+      - ..:/workspace
+      # Files that configure sessions, hooks and gates: read-only, so that the agent cannot change
+      # what a future session or the human's next `git commit` runs, committed or not. They must
+      # exist on the host (git init and scripts/harness/install.mjs first): nothing is created there.
+      - { <<: *read-only, source: ../AGENTS.md, target: /workspace/AGENTS.md }
+      - { <<: *read-only, source: ../harness.config.json, target: /workspace/harness.config.json }
+      - { <<: *read-only, source: ../.agents, target: /workspace/.agents }
+      - { <<: *read-only, source: ../.githooks, target: /workspace/.githooks }
+      - { <<: *read-only, source: ../.vscode, target: /workspace/.vscode }
+      - { <<: *read-only, source: ../.devcontainer, target: /workspace/.devcontainer }
+      - { <<: *read-only, source: ../scripts/harness, target: /workspace/scripts/harness }
+      - { <<: *read-only, source: ../.git/config, target: /workspace/.git/config }
+      - { <<: *read-only, source: ../.git/hooks, target: /workspace/.git/hooks }
+{%- if 'claude-code' in harnesses or 'cursor' in harnesses %}
+      - { <<: *read-only, source: ../.claude, target: /workspace/.claude }
+{%- endif %}
+{%- if 'claude-code' in harnesses %}
+      - { <<: *read-only, source: ../CLAUDE.md, target: /workspace/CLAUDE.md }
+{%- endif %}
+{%- if 'codex' in harnesses %}
+      - { <<: *read-only, source: ../.codex, target: /workspace/.codex }
+{%- endif %}
+{%- if 'gemini-cli' in harnesses %}
+      - { <<: *read-only, source: ../.gemini, target: /workspace/.gemini }
+{%- endif %}
+      # Each harness's sign-in, kept between sessions: the one secret inside the sandbox.
+{%- if 'claude-code' in harnesses %}
+      - claude-config:/home/node/.claude
+{%- endif %}
+{%- if 'codex' in harnesses %}
+      - codex-home:/home/node/.codex
+{%- endif %}
+{%- if 'gemini-cli' in harnesses %}
+      - gemini-home:/home/node/.gemini
+{%- endif %}
+
+  egress:
+    # Squid 6.13 (ubuntu/squid:latest on 2026-12-20).
+    image: ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029
+    command: ["-f", "/etc/squid/sandbox.conf", "-NYC"]
+    volumes:
+      - ./squid.conf:/etc/squid/sandbox.conf:ro
+      - ./allowlist.txt:/etc/squid/allowlist.txt:ro
+    networks:
+      - sandbox
+      - outside
+
+networks:
+  sandbox:
+    internal: true
+  outside: {}
+
+{%- if 'claude-code' in harnesses or 'codex' in harnesses or 'gemini-cli' in harnesses %}
+
+volumes:
+{%- if 'claude-code' in harnesses %}
+  claude-config: {}
+{%- endif %}
+{%- if 'codex' in harnesses %}
+  codex-home: {}
+{%- endif %}
+{%- if 'gemini-cli' in harnesses %}
+  gemini-home: {}
+{%- endif %}
+{%- endif %}

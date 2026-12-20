@@ -1,0 +1,29 @@
+# Hosts the sandbox may reach over HTTPS, one per line; a leading dot also allows subdomains.
+# Human-owned: adding a host widens what a hijacked agent can reach (docs/harness/security.md).
+# No code host is listed: the agent commits in the sandbox, the human pushes from outside.
+{%- if 'claude-code' in harnesses %}
+
+# Claude Code: model API, claude.ai and Console sign-in, token refresh.
+api.anthropic.com
+claude.ai
+platform.claude.com
+{%- endif %}
+{%- if 'codex' in harnesses %}
+
+# Codex CLI: model API, ChatGPT sign-in.
+api.openai.com
+auth.openai.com
+chatgpt.com
+{%- endif %}
+{%- if 'gemini-cli' in harnesses %}
+
+# Gemini CLI: Gemini API, Code Assist, Google sign-in.
+generativelanguage.googleapis.com
+cloudcode-pa.googleapis.com
+oauth2.googleapis.com
+{%- endif %}
+{%- if profile == 'typescript' %}
+
+# Package registry, for pnpm install (the minimumReleaseAge and trustPolicy gates still apply).
+registry.npmjs.org
+{%- endif %}

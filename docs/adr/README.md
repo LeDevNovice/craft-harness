@@ -22,3 +22,4 @@ Decisions about the template itself (generated projects get their own `docs/adr/
 | [0016](0016-dependencies-are-human-decisions.md) | Dependencies are human decisions, enforced at install, at the tool call and at commit | Accepted |
 | [0017](0017-mutation-testing-on-domain-code.md) | Mutation testing on domain code, with a human-owned floor | Accepted |
 | [0018](0018-risk-tiered-human-review.md) | Risk-tiered human review: the human applies high-risk changes | Accepted |
+| [0019](0019-sandbox-contract-checked-by-script.md) | The sandbox is a contract checked by script, the dev container one implementation | Accepted |

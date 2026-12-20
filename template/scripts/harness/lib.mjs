@@ -29,6 +29,23 @@ const DEFAULTS = {
   events: { enabled: true },
   dependencies: { manifests: ["package.json", "**/package.json"] },
   review: { zones: [], lowPaths: [], maxChangedLines: 400, ignoreForSize: [] },
+  sandbox: {
+    readOnly: [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "harness.config.json",
+      ".agents",
+      ".claude",
+      ".codex",
+      ".gemini",
+      ".githooks",
+      ".vscode",
+      ".devcontainer",
+      "scripts/harness",
+    ],
+    allowlist: ".devcontainer/allowlist.txt",
+    deniedHost: "example.com",
+  },
 };
 
 /** Repository root (works inside linked worktrees too). */
@@ -52,6 +69,7 @@ export function config() {
     events: { ...DEFAULTS.events, ...raw.events },
     dependencies: { ...DEFAULTS.dependencies, ...raw.dependencies },
     review: { ...DEFAULTS.review, ...raw.review },
+    sandbox: { ...DEFAULTS.sandbox, ...raw.sandbox },
   };
   return cached;
 }

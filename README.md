@@ -41,7 +41,10 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .claude/  .codex/  .gemini/  harness adapters: session-start status, pre-tool-use refusals, reviewer subagent
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
-                           agent-hook · lanes · review-prompt · risk · events · install  (Node ≥ 22, no dependencies, 84 self-tests)
+                           agent-hook · lanes · review-prompt · risk · events · sandbox-check · install
+                           (Node ≥ 22, no dependencies, 96 self-tests)
+.devcontainer/             the agent's sandbox: internal network, allowlisting proxy, read-only
+                           harness files, no credentials (sandbox: devcontainer, the default)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
 docs/requirements.md       numbered, testable rules, each traced to a test               (human-owned)
 docs/adr/                  short MADR decisions                                           (human-owned)
@@ -97,7 +100,7 @@ Why these, and what each one guarantees: [docs/harness-support.md](docs/harness-
 ## Quick start
 
 ```bash
-uvx copier copy gh:LeDevNovice/craft-harness my-project   # answer: name, owner, profile, harnesses, id prefixes
+uvx copier copy gh:LeDevNovice/craft-harness my-project   # answer: name, owner, profile, harnesses, sandbox, id prefixes
 cd my-project
 node scripts/harness/install.mjs                            # activates the git hooks
 pnpm install                                                # TypeScript profile only
@@ -111,6 +114,9 @@ sessions with:
 
 > Apply skill `start-session`, then `implement-line` for the next plan line. One line only.
 > Stop and report if a stop condition of AGENTS.md occurs.
+
+Before an agent works without you, start it in its sandbox (`devcontainer up --workspace-folder .`)
+and check it: `node scripts/harness/sandbox-check.mjs` passes only inside a real sandbox.
 
 The generated `docs/harness/README.md` is the full guide. Later, `uvx copier update` brings
 template improvements into your project with a three-way merge.
