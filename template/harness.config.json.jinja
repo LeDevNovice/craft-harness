@@ -111,6 +111,16 @@
   "dependencies": {
     "manifests": ["package.json", "**/package.json"]
   },
+  "review": {
+    "zones": [
+      { "name": "data", "paths": ["**/migrations/**", "**/*.sql"], "tier": "high" },
+      { "name": "security", "paths": ["**/auth/**", "**/security/**"], "tier": "high" },
+      { "name": "infrastructure", "paths": ["infra/**", "**/*.tf", "**/Dockerfile*"], "tier": "high" }
+    ],
+    "lowPaths": ["docs/**", "**/*.md"],
+    "maxChangedLines": 400,
+    "ignoreForSize": ["pnpm-lock.yaml", "package-lock.json", "docs/plan/**"]
+  },
   "lanes": {
     "root": "../{repo}-lanes",
     "branchPrefix": "lane/"

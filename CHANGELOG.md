@@ -6,6 +6,15 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Gates
 
+- Risk-tiered review (ADR-0018, #28). `risk.mjs` rates a change `high`, `normal` or `low`, from
+  `harness.config.json` › `review`. A change is `high` when it touches a zone (data, security and
+  infrastructure by default), changes more than 400 lines, adds a dependency, or its line declares
+  `"risk": "high"`. The guard refuses the agent's commit of a high change (`guard.high-risk`): the
+  agent stages it and stops, and the human commits it with `HARNESS_HUMAN=1`. `plan.json` accepts
+  `"risk": "high"`. `close-milestone` adds *Understand this milestone*: a tour by concept, a review
+  map by tier (`risk.mjs --per-commit`), decisions, and questions with their answers.
+  `plan-from-spec`, `draft-specs` and `audit-harness` set and calibrate the zones. The guide and
+  README replace "review each commit".
 - Dependencies are the human's decision, now enforced (ADR-0016, #25). The guard refuses, in every
   manifest of `dependencies.manifests` (`package.json` format), a new dependency the worked plan line
   does not name in its human-owned fields, a specifier outside the registry (git, URL, `file:`,
@@ -49,6 +58,10 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Upgrading
 
+- After `uvx copier update`, set `review.zones` in `harness.config.json` to your project's risky
+  paths; the defaults cover migrations, `auth/`, `security/` and infrastructure files. A dependency
+  the line names, and any change to a zone, now stops the agent with the change staged: you commit
+  it with `HARNESS_HUMAN=1`.
 - `uvx copier update` adds the Stryker devDependencies, `stryker.config.mjs` and the CI `mutation`
   job (TypeScript profile): run `pnpm install`, then `pnpm mutate --force`. If the score of your
   existing domain code is under 80, either write the missing tests first or lower `break` in

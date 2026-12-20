@@ -17,6 +17,11 @@ makes it impossible to tell which part was load-bearing.
    - `node scripts/harness/events.mjs --since <last audit>`: refusals and human overrides per rule
      id (`docs/harness/events.md`). Refusals rarely overridden point to load-bearing; refusals mostly
      overridden point to harmful (it blocks valid work); a rule that never fires points to idle.
+   - risk tiers: where problems landed (BLOCK verdicts, findings in progress notes, `fix:` commits
+     and their files, sampled `low` commits that needed changes) compared with `review.zones`. A
+     zone with nothing over several milestones is a candidate for `normal`; problems clustering
+     outside any zone are a candidate zone; a sampled `low` commit that needed a fix means
+     `review.lowPaths` is too wide. Propose one change at a time.
 3. For each component, classify: **load-bearing** (it caught real problems), **idle** (never
    triggered and the model behaves without it), **harmful** (costs tokens or blocks valid work), or
    **missing** (a recurring failure no component addresses).

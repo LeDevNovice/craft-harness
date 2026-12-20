@@ -26,5 +26,8 @@ Do not report style preferences, naming tastes, "could be more generic" or hypot
 needs: chasing them produces over-engineering. A reviewer asked to find gaps finds some even in
 sound work — report a finding only when you can state the failing case.
 
+If the change looks riskier than its tier (`node scripts/harness/risk.mjs`), say so in one line:
+the human decides whether a zone is missing. It is not a finding.
+
 If nothing qualifies, answer "No blocking finding." End with exactly one verdict line:
 `BLOCK` (at least one finding in categories 1–4) or `PASS`.

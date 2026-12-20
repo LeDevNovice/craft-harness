@@ -48,8 +48,25 @@ messages), so require a review on every pull request too.
    > Apply skill `start-session`, then `implement-line` for the next plan line. One line only.
    > Stop and report if a stop condition of AGENTS.md occurs.
 
-4. Review each commit (a few minutes: the diff, the progress note, the review verdict), and at each
-   checkpoint the evidence pack in `docs/plan/checkpoints/`.
+4. Review by risk, not commit by commit (below): apply the high-risk changes the agent stages, and
+   at each checkpoint read the evidence pack and answer its questions in `docs/plan/checkpoints/`.
+
+## Who reviews what
+
+Reading every agent commit with real attention does not scale, and approving diffs you have not
+really read is theatre. `node scripts/harness/risk.mjs` gives every change a tier, from
+`harness.config.json` › `review`, which is yours; no model decides it.
+
+| Tier | When | Who |
+| --- | --- | --- |
+| `high` | a file in a `review.zones` path (data, security, infrastructure by default); more than `maxChangedLines` (400) changed lines; a new dependency; the plan line declares `"risk": "high"` | **You apply it.** The guard refuses the agent's commit (`guard.high-risk`). The agent stages the change, writes the progress note with the reasons, and stops. Read the staged diff, then `HARNESS_HUMAN=1 git commit …` |
+| `normal` | anything else | The fresh-context reviewer at each commit, then you at the checkpoint, through *Understand this milestone* |
+| `low` | every file in `review.lowPaths` (docs) | The reviewer; at the checkpoint you check one, drawn at random |
+
+Ties go up: a false `high` costs you a review, a false `low` lets risk through. Set your zones in
+`docs/specs/technical.md` §6 before the first milestone. More than 400 lines is a signal to split
+the line, not to read faster. Skill `audit-harness` compares where problems actually landed with
+the zones.
 
 {%- if profile == 'typescript' %}
 ## Mutation testing
@@ -109,6 +126,7 @@ Whatever the harness, the git hooks and CI are the authority. Harness hooks only
 | A checkpoint line (`humanGate`) | Decide, then mark it done | `HARNESS_HUMAN=1 HARNESS_HUMAN_GATE=<letter> git commit …` |
 | A plan line is wrong or missing | Edit `plan.json` | `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1 git commit …` |
 | A test must really change | Allow it for one commit | `HARNESS_ALLOW_TEST_CHANGE=1 git commit …` |
+| A high-risk change the agent staged | Read the staged diff and the progress note, then apply it | `HARNESS_HUMAN=1 git commit …` |
 | Specs, requirements, ADRs, harness | Edit them | `HARNESS_HUMAN=1 git commit …` |
 | Accounts, secrets, deploys, paid services | Always by hand | The agent stops and asks |
 | A new model or harness version | Ask for skill `audit-harness` | Remove what is no longer load-bearing, one component at a time |

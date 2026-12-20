@@ -41,7 +41,7 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .claude/  .codex/  .gemini/  harness adapters: session-start status, pre-tool-use refusals, reviewer subagent
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
-                           agent-hook · lanes · review-prompt · events · install  (Node ≥ 22, no dependencies, 73 self-tests)
+                           agent-hook · lanes · review-prompt · risk · events · install  (Node ≥ 22, no dependencies, 84 self-tests)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
 docs/requirements.md       numbered, testable rules, each traced to a test               (human-owned)
 docs/adr/                  short MADR decisions                                           (human-owned)
@@ -71,7 +71,7 @@ JVM and .NET are preconfigured).
             pre-push / CI: verify --ci (self-tests, plan, requirements, project check)
             every refusal and human override → local journal (.git) → events.mjs → audit-harness
                                               │
- human ───► reviews each commit; decides at checkpoints (close-milestone evidence pack)
+ human ───► applies high-risk changes (risk.mjs); decides at checkpoints (evidence pack + questions)
 ```
 
 Parallel mode: lines with `dependsOn` and disjoint `touches` run in separate git worktrees, one

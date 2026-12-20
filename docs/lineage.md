@@ -50,6 +50,7 @@ This page records what was kept, what was generalized, what changed and what was
 | `draft-specs` skill writing proposals | Same contract one step earlier: specs drafted from the human's material, every statement sourced |
 | CODEOWNERS on owned paths | Local human variables are an honour system; the server makes ownership hold |
 | Copier instead of copying a kit into an empty repo | Projects receive later improvements with `copier update` |
+| Review is tiered by risk: the human applies high-risk changes, and checkpoints ask questions that rebuild understanding | Deux Places asked the human to review every commit, which agents make impossible to do with attention |
 | The TypeScript profile ships mutation testing (Stryker) on domain code, in the loop, at checkpoints and in CI | Deux Places named mutation testing as the judge of test strength but never ran it; agents write tests that coverage cannot judge |
 | Dependencies are enforced as human decisions: strict pnpm release age, an agent-hook rule at install, a guard rule at commit | Deux Places said "ask first" for dependencies and enforced nothing; agents invent package names that attackers register |
 | Gates record refusals and human overrides in a local event journal, by rule id | Deux Places had no record of what its gates refused or what was overridden; the audit needs counts, not memory |

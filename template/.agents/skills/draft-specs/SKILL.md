@@ -34,7 +34,9 @@ in `questions.md`. Keep the draft small: the human reviews every line of it.
    material says; the ranking is the human's call, so it is `(proposed)`. One ADR per stack choice
    (the template's format, status Proposed): at least two options including the simplest, judged
    against the ranking, versions checked in current documentation. Section 7 takes the no-gos, each
-   with the condition that would bring it back.
+   with the condition that would bring it back. Section 6 proposes the risk zones, the paths where
+   breakage is costly or hard to undo (data, authorization, infrastructure, payments), for the human
+   to copy into `harness.config.json` › `review.zones`.
 6. **Glossary** (`CONTEXT.md`): each domain term once, its product name and its code name; merge
    synonyms.
 7. **Check, fix, repeat** until clean: every id has a case and every case cites an existing id; no

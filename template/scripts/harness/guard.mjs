@@ -3,6 +3,7 @@
 //   - deleted, focused or skipped tests, and tests that stop naming a requirement id;
 //   - weakened quality thresholds (type strictness, lint severity, coverage, budgets…);
 //   - comments that disable a mutant (tests.suppressPatterns), in any file the agent may edit;
+//   - high-risk changes (review zones, size, new dependency, declared risk): the human applies them;
 //   - dependencies the plan line does not name, sources outside the registry, and changes to the
 //     package manager or to overrides (docs/harness/security.md).
 // Human overrides: HARNESS_HUMAN=1 (owned files, dependencies), HARNESS_ALLOW_TEST_CHANGE=1 (tests,
@@ -10,7 +11,6 @@
 // During a merge, only the merge resolution is judged (see below).
 // Test and threshold rules apply to files the agent may edit; owned files fall under the first rule.
 import {
-  DONE,
   config,
   declaredDependencies,
   git,
@@ -18,17 +18,16 @@ import {
   isTestFile,
   leavesRegistry,
   lineText,
-  lines,
   manifestDependencies,
   matchesAny,
   mergeParents,
   namesPackage,
   readManifest,
-  readPlanAt,
-  readPlanStaged,
   recordOverride,
   refuse,
   requirementIdsIn,
+  riskReasons,
+  stagedWorkedLines,
 } from "./lib.mjs";
 
 if (git(["rev-parse", "--git-dir"], { allowFail: true }) === null) {
@@ -44,18 +43,8 @@ const thresholdKeywords = thresholds.keywords.length ? new RegExp(thresholds.key
 
 // The plan lines this commit works on: in progress in the staged plan, or completed by this commit.
 // Only their human-owned fields count (lineText): `notes` is the agent's.
-const workedText = (() => {
-  try {
-    const head = readPlanAt("HEAD");
-    const before = new Map(head ? lines(head).map((l) => [l.id, l.status]) : []);
-    return lines(readPlanStaged())
-      .filter((l) => l.status === "in_progress" || (DONE.has(l.status) && !DONE.has(before.get(l.id))))
-      .map(lineText)
-      .join("\n");
-  } catch {
-    return "";
-  }
-})();
+const worked = stagedWorkedLines();
+const workedText = worked.map(lineText).join("\n");
 
 // Outside a merge the staged diff is judged against HEAD. During a merge only the resolution is
 // judged: a problem counts when it appears against HEAD and against every merged parent (each parent's
@@ -92,6 +81,18 @@ function problemsAgainst(base) {
         message: `${path}: deleting a test file`,
       });
   }
+
+  // A high-risk change is applied by the human (ADR-0018). On a merge, only zone files the
+  // resolution changed count: size, dependencies and declared risk were judged on each side's commits.
+  const hasHead = git(["rev-parse", "--verify", "--quiet", "HEAD"], { allowFail: true }) !== null;
+  if (hasHead)
+    for (const reason of riskReasons({ from: base ?? "HEAD", to: ":", worked }).reasons)
+      if (reason.tier === "high" && (!base || reason.kind === "zone"))
+        owned.set(`risk ${reason.key}`, {
+          rule: "guard.high-risk",
+          path: reason.path,
+          message: `high-risk change, ${reason.text}: stage it, write the progress note and stop; the human reviews and commits it (HARNESS_HUMAN=1)`,
+        });
 
   const diff = git([...diffArgs, "--unified=0", "--no-color", "--no-ext-diff"]) ?? "";
   let current = "";
