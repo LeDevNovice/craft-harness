@@ -15,10 +15,13 @@
     "typecheck": "tsc --noEmit",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run",
+    "mutate": "stryker run",
     "precommit": "prettier . --check && oxlint",
     "check": "tsc --noEmit && oxlint && prettier . --check && depcruise src --config .dependency-cruiser.cjs && vitest run"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@swc/core": "1.16.22",
     "@types/node": "26.6.6",
     "dependency-cruiser": "18.8.0",

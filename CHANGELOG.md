@@ -32,6 +32,14 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### TypeScript profile
 
+- Mutation testing ships (ADR-0017, #26): StrykerJS 10.1.1 with the Vitest runner on `domain/` and
+  `src/shared-kernel/`, `thresholds.break: 80`, incremental. `pnpm mutate` and `commands.mutate`
+  run it; `stryker.config.mjs` is human-owned. Skill `implement-line` turns survivors on changed
+  lines into tests; `close-milestone` and a new CI `mutation` job run a full run. The guard refuses
+  an added `// Stryker disable` from the agent (`guard.mutant-disabled`, `tests.suppressPatterns`;
+  `HARNESS_ALLOW_TEST_CHANGE=1` lifts it). Under TypeScript 7, Stryker 10.1 needs `tsconfigFile`
+  pointed at a missing file (stryker-js#6111, fixed in 10.2), and `ignorePatterns` keeps the agent
+  folders out of its sandbox, whose copy fails on the `.claude/skills` symbolic link.
 - `pnpm-workspace.yaml` declares `minimumReleaseAge: 10080` (strict: a version younger than a week
   fails instead of being silently exempted, as pnpm 12's implicit default did) and
   `trustPolicy: no-downgrade`. It becomes human-owned, with `.npmrc` and `.pnpmfile.*` (#25).
@@ -41,6 +49,10 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Upgrading
 
+- `uvx copier update` adds the Stryker devDependencies, `stryker.config.mjs` and the CI `mutation`
+  job (TypeScript profile): run `pnpm install`, then `pnpm mutate --force`. If the score of your
+  existing domain code is under 80, either write the missing tests first or lower `break` in
+  `stryker.config.mjs` (it is yours) and raise it as you go.
 - `uvx copier update` adds `minimumReleaseAge: 10080` and `trustPolicy` to `pnpm-workspace.yaml`
   (TypeScript profile). A lockfile resolved under the old one-day default can hold versions younger
   than a week: `pnpm install --frozen-lockfile`, and so CI, then fails with

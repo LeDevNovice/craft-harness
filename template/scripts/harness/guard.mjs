@@ -2,10 +2,11 @@
 //   - edits to human-owned files (specs, requirements, ADRs, agent instructions, the harness itself);
 //   - deleted, focused or skipped tests, and tests that stop naming a requirement id;
 //   - weakened quality thresholds (type strictness, lint severity, coverage, budgets…);
+//   - comments that disable a mutant (tests.suppressPatterns), in any file the agent may edit;
 //   - dependencies the plan line does not name, sources outside the registry, and changes to the
 //     package manager or to overrides (docs/harness/security.md).
-// Human overrides: HARNESS_HUMAN=1 (owned files, dependencies), HARNESS_ALLOW_TEST_CHANGE=1 (tests
-// and thresholds).
+// Human overrides: HARNESS_HUMAN=1 (owned files, dependencies), HARNESS_ALLOW_TEST_CHANGE=1 (tests,
+// thresholds and mutant suppressions).
 // During a merge, only the merge resolution is judged (see below).
 // Test and threshold rules apply to files the agent may edit; owned files fall under the first rule.
 import {
@@ -37,6 +38,8 @@ if (git(["rev-parse", "--git-dir"], { allowFail: true }) === null) {
 
 const { ownedPaths, tests, thresholds, dependencies } = config();
 const skipPatterns = tests.skipPatterns.map((p) => new RegExp(p));
+// Comments that hide a surviving mutant, as `.skip` hides a failing test (`// Stryker disable …`).
+const suppressPatterns = tests.suppressPatterns.map((p) => new RegExp(p));
 const thresholdKeywords = thresholds.keywords.length ? new RegExp(thresholds.keywords.join("|"), "i") : null;
 
 // The plan lines this commit works on: in progress in the staged plan, or completed by this commit.
@@ -106,6 +109,12 @@ function problemsAgainst(base) {
     const text = row.slice(1);
 
     if (matchesAny(current, ownedPaths)) continue;
+    if (added && suppressPatterns.some((re) => re.test(text)))
+      tests.set(`suppress ${current} ${text}`, {
+        rule: "guard.mutant-disabled",
+        path: current,
+        message: `${current}: mutant suppression added → "${text.trim()}". A surviving mutant is a missing test; report an equivalent one to the human`,
+      });
     if (isTestFile(current)) {
       if (added && skipPatterns.some((re) => re.test(text)))
         tests.set(`skip ${current} ${text}`, {

@@ -13,7 +13,8 @@ Report **only** findings in these categories, each with file, line and a concret
 
 1. **Correctness**: a cited requirement or acceptance case is not implemented, or wrongly; an edge
    case the requirement names has no test; a test asserts a value copied from the code; a test was
-   bent to pass (special-cased inputs, weakened assertion).
+   bent to pass (special-cased inputs, weakened assertion); a mutant survives on changed lines with
+   no recorded reason.
 2. **Spec drift**: behaviour, wording or visuals differ from `docs/specs/*` without a recorded
    decision; a domain term differs from `CONTEXT.md`.
 3. **Boundaries**: a layer or module rule of the nearest `AGENTS.md` or an ADR is broken.

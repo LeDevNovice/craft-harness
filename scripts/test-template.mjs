@@ -96,6 +96,7 @@ function runVariant({ data }, dir) {
     const weakenings = [
       ["tsconfig.json", '"noEmit": true,', '"noEmit": true,\n    "strict": false,'],
       ["vitest.config.ts", 'include: ["src/**/*.test.ts"],', 'include: ["src/**/*.test.ts"],\n    exclude: ["src/smoke.test.ts"],'],
+      ["stryker.config.mjs", "break: 80", "break: 0"],
     ];
     for (const [file, from, to] of weakenings) {
       writeFileSync(join(dir, file), readFileSync(join(dir, file), "utf8").replace(from, to));
@@ -110,6 +111,18 @@ function runVariant({ data }, dir) {
     expectRefused(sh("node", ["scripts/harness/verify.mjs"]), "✖ project check");
     must("git", ["reset", "-q", "--hard"], dir);
     rmSync(join(dir, "src/broken.ts"));
+    // Mutation testing judges the tests of domain code: green on a new project, red under the
+    // human-owned floor when a test misses a case, green again once the missing test exists.
+    must("pnpm", ["-s", "exec", "stryker", "run"], dir);
+    const domain = join(dir, "src/modules/score/domain");
+    mkdirSync(domain, { recursive: true });
+    writeFileSync(join(domain, "total.ts"), 'export const total = (points: readonly number[]): number => {\n  const sum = points.reduce((a, b) => a + b, 0);\n  if (sum < 0) throw new RangeError("a total cannot be negative");\n  return sum;\n};\n');
+    writeFileSync(join(domain, "total.test.ts"), 'import { expect, it } from "vitest";\n\nimport { total } from "./total.ts";\n\nit("adds the points", () => {\n  expect(total([1, 2])).toBe(3);\n});\n');
+    expectRefused(sh("pnpm", ["-s", "exec", "stryker", "run", "--force"]), "under breaking threshold 80");
+    writeFileSync(join(domain, "total.test.ts"), readFileSync(join(domain, "total.test.ts"), "utf8") + '\nit("refuses a negative total", () => {\n  expect(() => total([1, -3])).toThrow(RangeError);\n});\n\nit("accepts a total of zero", () => {\n  expect(total([2, -2])).toBe(0);\n});\n');
+    must("pnpm", ["-s", "exec", "stryker", "run"], dir);
+    console.log("  ✔ accepted: mutation score back over the floor once the missing tests exist");
+    rmSync(join(dir, "src/modules"), { recursive: true });
     // A dependency the line does not name is refused at the tool call and at commit.
     const install = sh("node", ["scripts/harness/agent-hook.mjs"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "pnpm add left-pad" } }));
     if (install.code !== 2 || !install.out.includes("a dependency is the human's decision")) throw new Error(`agent hook did not refuse pnpm add left-pad:\n${install.out}`);

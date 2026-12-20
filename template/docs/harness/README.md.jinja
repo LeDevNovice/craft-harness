@@ -51,6 +51,30 @@ messages), so require a review on every pull request too.
 4. Review each commit (a few minutes: the diff, the progress note, the review verdict), and at each
    checkpoint the evidence pack in `docs/plan/checkpoints/`.
 
+{%- if profile == 'typescript' %}
+## Mutation testing
+
+`pnpm mutate` (`pnpm -s exec stryker run`) changes domain code one small way at a time (`<` into
+`<=`, a condition into `true`…) and runs the tests: a change that no test notices, a surviving
+mutant, is a missing test. `stryker.config.mjs` is yours: the scope (`mutate`: domain code and the
+shared kernel) and the floor (`thresholds.break`: 80) decide how strong the tests must be.
+
+- **The agent** runs it when a line changes domain code, turns each survivor on a line it changed
+  into a test, and reports a survivor it believes no test can kill (skill `implement-line`).
+- **An equivalent mutant** is yours to disable, with its reason:
+  `// Stryker disable next-line EqualityOperator: <= and < agree on integers below zero`, committed
+  with `HARNESS_ALLOW_TEST_CHANGE=1`. The guard refuses the comment from the agent
+  (`guard.mutant-disabled`).
+- **CI** runs a full run (`--force`) in the `mutation` job and fails under the floor; so does skill
+  `close-milestone`. Incremental runs reuse `reports/stryker-incremental.json`, but miss changes to
+  test builders, dependencies and configuration. When full runs get slow, restore that file with
+  `actions/cache` in CI and drop `--force`.
+- **TypeScript 7**: Stryker 10.1 reads `tsconfig.json` with the TypeScript 6 compiler API, which
+  TypeScript 7 no longer ships ([stryker-js#6111](https://github.com/stryker-mutator/stryker-js/issues/6111)).
+  `tsconfigFile` names a missing file to skip that step. Stryker 10.2 reads it without the compiler
+  API: when you upgrade, remove the line.
+
+{% endif %}
 ## What the gates record
 
 Each refusal by a gate, and each `HARNESS_*` override that lifted a refusal, adds a line to a local

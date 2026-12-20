@@ -16,7 +16,8 @@
       "\\b(describe|it|test)\\.(only|skip|todo)\\b",
       "\\b(xit|xdescribe|xtest|fit|fdescribe)\\(",
       "\\.fails\\("
-    ]
+    ],
+    "suppressPatterns": ["Stryker\\s+disable"]
 {%- else %}
     "dirs": ["."],
     "filePattern": "(\\.(test|spec)\\.[cm]?[jt]sx?$)|((^|/)test_[^/]*\\.py$)|(_test\\.(py|go)$)|((^|/)[A-Za-z0-9]+Tests?\\.(java|kt|cs)$)",
@@ -29,7 +30,8 @@
       "@unittest\\.skip",
       "\\bt\\.Skip(Now|f)?\\(",
       "@(Disabled|Ignore)\\b"
-    ]
+    ],
+    "suppressPatterns": ["Stryker\\s+disable", "pragma:\\s*no\\s+mutate"]
 {%- endif %}
   },
   "ownedPaths": [
@@ -56,7 +58,8 @@
     ".dependency-cruiser.cjs",
     "pnpm-workspace.yaml",
     ".npmrc",
-    ".pnpmfile.*"{% endif %}
+    ".pnpmfile.*",
+    "stryker.config.*"{% endif %}
   ],
   "thresholds": {
     "files": [
@@ -96,10 +99,12 @@
   "commands": {
 {%- if profile == 'typescript' %}
     "check": "pnpm -s exec tsc --noEmit && pnpm -s exec oxlint && pnpm -s exec prettier . --check && pnpm -s exec depcruise src --config .dependency-cruiser.cjs && pnpm -s exec vitest run",
-    "precommit": "pnpm -s exec prettier . --check && pnpm -s exec oxlint"
+    "precommit": "pnpm -s exec prettier . --check && pnpm -s exec oxlint",
+    "mutate": "pnpm -s exec stryker run"
 {%- else %}
     "check": null,
-    "precommit": null
+    "precommit": null,
+    "mutate": null
 {%- endif %}
   },
   "forbiddenCommands": [],
