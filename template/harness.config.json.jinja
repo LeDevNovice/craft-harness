@@ -53,7 +53,10 @@
     "tsconfig.json",
     "vitest.config.*",
     ".oxlintrc.json",
-    ".dependency-cruiser.cjs"{% endif %}
+    ".dependency-cruiser.cjs",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    ".pnpmfile.*"{% endif %}
   ],
   "thresholds": {
     "files": [
@@ -100,6 +103,9 @@
 {%- endif %}
   },
   "forbiddenCommands": [],
+  "dependencies": {
+    "manifests": ["package.json", "**/package.json"]
+  },
   "lanes": {
     "root": "../{repo}-lanes",
     "branchPrefix": "lane/"

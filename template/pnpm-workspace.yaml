@@ -1,6 +1,14 @@
-# pnpm settings (pnpm 11+ reads them here, not from .npmrc).
+# pnpm settings (pnpm 11+ reads them here, not from .npmrc). Human-owned: these are the install-time
+# supply-chain defences (docs/harness/security.md).
 # Added dependencies keep an exact version, like the ones the template pins.
 saveExact: true
+# Declared explicitly so that it is strict: a version younger than this fails instead of being added
+# to minimumReleaseAgeExclude. One week: most compromised versions are pulled within hours, but
+# several known attacks stayed live for days. `pnpm audit --fix` exempts security fixes.
+minimumReleaseAge: 10080
+# Fail when a package's publishing trust drops (e.g. trusted publisher → no provenance). Also checks
+# the pnpm version in packageManager.
+trustPolicy: no-downgrade
 # @swc/core ships prebuilt binaries: its install script is not needed.
 allowBuilds:
   "@swc/core": false

@@ -236,3 +236,28 @@ Sources: [Thoughtworks Technology Radar, techniques](https://www.thoughtworks.co
 [Agentic Harness Engineering](https://arxiv.org/abs/2604.25850) ·
 [Sadowski et al., *Lessons from Building Static Analysis Tools at Google*](https://cacm.acm.org/magazines/2018/4/226371-lessons-from-building-static-analysis-tools-at-google/) ·
 [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+## 14. A dependency is a decision, and install is execution
+
+**Finding.** Code models recommend packages that do not exist: about a fifth of recommendations in
+a 2025 study of 16 models, and still several percent for 2026 frontier models, with the same
+invented names recurring. Attackers register them (*slopsquatting*), and security teams have caught
+agents trying to install such names across hundreds of projects. Installing runs the package's
+scripts: the 2026 Shai-Hulud campaigns ran their payload at `preinstall` and persisted through
+committed agent configuration. Release-age cooldowns stop most of these, because compromised
+versions are usually pulled within days, but only when the cooldown fails closed. Before adoption,
+the dependency literature asks whether the dependency is needed and whether its name is authentic.
+
+**Consequence.** Three layers (ADR-0016). pnpm refuses versions younger than a week, strictly. The
+agent hook refuses installing an undeclared package the line does not name. The guard refuses, at
+commit, a new dependency the worked line does not name, an off-registry source, and package-manager
+or override changes. The agent's stop report carries provenance, need, alternatives and maintenance
+signals, so that the human judges rather than rubber-stamps.
+
+Sources: [Socket, *Slopsquatting*](https://socket.dev/glossary/slopsquatting) ·
+[CSA, *Slopsquatting* research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-slopsquatting-ai-supply-chain-20260419/) ·
+[CSA, *Mini Shai-Hulud*](https://labs.cloudsecurityalliance.org/research/csa-research-note-mini-shai-hulud-ai-toolchain-supply-chain/) ·
+[Socket, *Dependency cooldown*](https://socket.dev/glossary/dependency-cooldown) ·
+[pnpm settings](https://pnpm.io/settings/dependency-resolution) ·
+[Russ Cox, *Our Software Dependency Problem*](https://research.swtch.com/deps) ·
+[OpenSSF, *Concise Guide for Evaluating Open Source Software*](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software)

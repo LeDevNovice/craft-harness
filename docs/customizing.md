@@ -11,6 +11,12 @@ All rules live in `harness.config.json` (reference: [architecture](architecture.
   `commands.precommit` at its fast one. Add the language's strictness files to `thresholds.files`.
 - **Project-specific forbidden commands.** Add `{ "pattern": "wrangler\\s+(deploy|secret)", "reason":
   "deploys and secrets are human actions" }` to `forbiddenCommands`.
+- **Another manifest format.** The dependency gate reads the `package.json` format, through
+  `dependencies.manifests`. For `pyproject.toml`, `go.mod`, `Cargo.toml`…, add a reader next to
+  `readManifest` in `lib.mjs` that returns the same shape (dependency fields, package manager,
+  overrides), its globs to `dependencies.manifests`, and a guard self-test per rule. Ship it with
+  the profile that needs it (ADR-0004), together with that ecosystem's install-time settings
+  (release-age cooldown, build-script allowlist) as owned paths.
 - **More owned paths.** Published contracts, migrations already applied, design tokens: add globs to
   `ownedPaths` and the same lines to `.github/CODEOWNERS`.
 
@@ -49,6 +55,8 @@ rather than delegated to a package script the agent can edit, one smoke test so 
 at commit 0, and a nested `AGENTS.md`. To add one to the
 template: add a choice to `profile` in `copier.yml`, its files under `template/` with `_exclude`
 conditions, its branch in `harness.config.json.jinja`, and a variant to `scripts/test-template.mjs`.
+A profile with a package manager also brings its supply-chain settings as owned paths and its
+manifest format to the dependency gate (see Gates).
 
 ## Plan ids and requirement prefixes
 

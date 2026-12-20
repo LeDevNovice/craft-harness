@@ -20,6 +20,25 @@ exfiltration or a malicious commit. The harness reduces the blast radius; it doe
   untrusted content the implementer read.
 - **No secrets in reach**: secrets live in your secret manager or untracked env files; accounts,
   deploys and paid services are human actions (stop conditions).
+- **Dependencies are your decision** (ADR-0016). Models invent package names, attackers register
+  them, and installing runs their scripts. Three layers:
+  - **at install** (TypeScript profile): `pnpm-workspace.yaml` declares `minimumReleaseAge: 10080`,
+    so a version younger than a week fails instead of being silently exempted, and
+    `trustPolicy: no-downgrade`; build scripts run only for packages you allow (`allowBuilds`). The
+    file, `.npmrc` and `.pnpmfile.*` are human-owned;
+  - **at the tool call**: the agent hook refuses `pnpm add`, `npm install <pkg>`, `npx`, `pnpm dlx`,
+    `pip install`, `uv add`, `cargo add`, `go get`… for a package no manifest declares and the line
+    in progress does not name (`hook.dependency-install`);
+  - **at commit**, the authority: the guard refuses, in every manifest of
+    `harness.config.json → dependencies.manifests`, a new dependency the worked line does not name
+    (`guard.dependency-added`), a source outside the registry (`guard.dependency-source`), a change
+    to `packageManager` (`guard.package-manager`) or to `pnpm` / `overrides` / `resolutions`
+    (`guard.dependency-override`). Version changes and removals pass: pnpm checks them at install.
+
+  To approve one, name it in the plan line before the work (`HARNESS_PLAN_EDIT=1`), or commit the
+  agent's stop report with `HARNESS_HUMAN=1`. The report gives the name's provenance, why it is
+  needed, the alternatives and its maintenance signals (skill `decide`). CI installs pnpm only from
+  a `packageManager` of the form `pnpm@x.y.z`.
 
 ## What you should add
 
@@ -33,4 +52,6 @@ exfiltration or a malicious commit. The harness reduces the blast radius; it doe
 - **Vet third-party skills, plugins and MCP servers** like dependencies: read them before adding
   them; they are prompts with execution rights.
 - **Review context files of cloned repositories** before running an agent in them.
-- **Pin and update dependencies deliberately** (lockfile, update bot, human review of updates).
+- **Pin and update dependencies deliberately** (lockfile, update bot, human review of updates). On a
+  public repository, GitHub's `dependency-review-action` adds vulnerability and licence checks to
+  pull requests (private repositories need GitHub Advanced Security).
