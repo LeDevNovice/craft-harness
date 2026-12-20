@@ -40,6 +40,8 @@ const BUILT_IN_FORBIDDEN = [
   // git config keys are case-insensitive: core.hookspath is the same key.
   [/\bcore\.hookspath\b/i, "changing the git hooks path", "hook.hooks-path"],
   [new RegExp(`\\b(${HUMAN_VARIABLES.join("|")})=`), "human-only override variable", "hook.human-variable"],
+  // The unattended runner starts sessions; a session must not start more (ADR-0020).
+  [/(^|[\s/"'=])run\.mjs\b/, "starting the unattended runner, a human action", "hook.runner"],
 ];
 
 let input = "";

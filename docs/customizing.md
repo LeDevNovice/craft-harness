@@ -24,6 +24,11 @@ All rules live in `harness.config.json` (reference: [architecture](architecture.
   (DeepSeek Harness, Cursor's CLI) needs its CLI in `.devcontainer/Dockerfile` and its hosts here.
   If you replace the dev container, keep `sandbox.readOnly` and `sandbox.allowlist` true to your
   sandbox: `sandbox-check.mjs` reads them.
+- **The unattended runner.** `runner` in `harness.config.json`: lower or raise `maxLines`,
+  `sessionMinutes` and `weeklyReserve` from what `events.mjs --runs` shows. `exec` is the prefix that
+  puts a command in your sandbox, if it is not the generated dev container. For a harness the runner
+  has no adapter for, set `command` (the prompt is appended as the last argument) and, if its output
+  has the shape of a supported harness's stream, `parser`.
 - **More owned paths.** Published contracts, migrations already applied, design tokens: add globs to
   `ownedPaths` and the same lines to `.github/CODEOWNERS`.
 

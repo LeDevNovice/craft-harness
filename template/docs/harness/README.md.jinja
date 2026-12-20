@@ -129,6 +129,44 @@ This project generated no sandbox (`sandbox: none`). Before an agent runs withou
 that passes `node scripts/harness/sandbox-check.mjs` from inside (`security.md` › Sandbox): Docker
 Sandboxes, a VM, or the template's dev container (`uvx copier update --data sandbox=devcontainer`).
 {% endif %}
+## Run lines unattended
+
+`node scripts/harness/run.mjs` runs the next plan lines without you, one line per fresh session in
+the sandbox, and stops where you are needed (ADR-0020). It runs on your machine, never from an agent
+session, and works on a branch of its own, `run/<date>`; it never pushes.
+
+**Before.**
+- The sandbox works{% if sandbox == 'devcontainer' %} (`devcontainer up --workspace-folder .`){% endif %}, and you
+  have signed in to the harness there once (the sign-in stays in the sandbox's volume).
+- The plan is reviewed: the next lines are specified, their requirements written, the risky ones
+  marked `"risk": "high"`, a checkpoint where you want to look.
+- `node scripts/harness/run.mjs --dry-run` shows the preconditions, the lines it would run and where
+  it would stop. The run refuses to start unless the sandbox check passes, the hooks are active,
+  `verify.mjs` is green, the tree is clean and no line is in progress or blocked.
+
+**During: nothing.** Each session follows `AGENTS.md` as when you watch. The run ends on the first
+line that is not cleanly done, at a checkpoint, at `runner.maxLines` (3), or when the plan's weekly
+usage reaches `1 − runner.weeklyReserve` (Claude Code only: 30 % is kept for you). A usage limit ends
+it too: it never waits for a reset. Keep the machine awake; to start at night, use your scheduler,
+for example `0 22 * * 1-5 cd /path/to/project && node scripts/harness/run.mjs >> run.log 2>&1` in
+cron.
+
+**The morning after.** The report, and `node scripts/harness/events.mjs --runs` later, give each
+line's outcome, risk tier, duration, turns, tokens, cost estimate and mutation score, and why the
+run stopped.
+
+| Outcome | Meaning | You |
+| --- | --- | --- |
+| `done` | Committed with its progress note, tree clean, and the project check green on a clean checkout of the commit | Review by tier (*Who reviews what*), then `git switch main && git merge --ff-only run/<date>` |
+| `blocked` | The agent stopped on a stop condition and said why in `notes` | Read the note, fix the plan or the spec, unblock the line (`HARNESS_PLAN_EDIT=1`) |
+| `staged-high-risk` | The change waits in the index | Read it, then `HARNESS_HUMAN=1 git commit` |
+| `quota` | The harness hit a usage limit | Run again after the reset |
+| `failed` | Anything else: no commit, leftovers, another line touched, red checks, a timeout | Read the session (its id is in the report), then reset the branch or finish the line |
+
+Deleting the branch undoes the run. The caps live in `harness.config.json` › `runner`, which is
+yours: `maxLines`, `sessionMinutes`, `maxTurns`, `weeklyReserve`, `harness` (or `--harness`), and
+`exec`, the prefix that puts a command in the sandbox.
+
 ## Harnesses
 
 | Harness | Reads | Enforcement before the commit |

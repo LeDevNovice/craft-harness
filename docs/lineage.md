@@ -53,6 +53,7 @@ This page records what was kept, what was generalized, what changed and what was
 | Review is tiered by risk: the human applies high-risk changes, and checkpoints ask questions that rebuild understanding | Deux Places asked the human to review every commit, which agents make impossible to do with attention |
 | The TypeScript profile ships mutation testing (Stryker) on domain code, in the loop, at checkpoints and in CI | Deux Places named mutation testing as the judge of test strength but never ran it; agents write tests that coverage cannot judge |
 | Dependencies are enforced as human decisions: strict pnpm release age, an agent-hook rule at install, a guard rule at commit | Deux Places said "ask first" for dependencies and enforced nothing; agents invent package names that attackers register |
+| An unattended runner runs plan lines one per fresh session in the sandbox, judges each from git and the plan, and stops at the first line that is not cleanly done | Deux Places needed a human to start every session; an agent's own "done" is not evidence |
 | The sandbox is a script-checked contract, with a generated dev container (internal network, allowlisting proxy, read-only harness files, no credentials) as one implementation | Deux Places asked for a sandbox in its security notes and shipped none; an unattended agent needs one before it starts |
 | Gates record refusals and human overrides in a local event journal, by rule id | Deux Places had no record of what its gates refused or what was overridden; the audit needs counts, not memory |
 

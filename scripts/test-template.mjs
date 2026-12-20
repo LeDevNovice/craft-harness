@@ -63,6 +63,12 @@ function runVariant({ data }, dir) {
 
   // This machine is not a sandbox: the contract says so, and why (ADR-0019).
   expectRefused(sh("node", ["scripts/harness/sandbox-check.mjs"]), "Not a sandbox");
+  // Nor will the unattended runner start here (ADR-0020), and an agent may not start it at all.
+  expectRefused(sh("node", ["scripts/harness/run.mjs", "--dry-run"]), "✖ sandbox-check passes");
+  expectRefused(
+    sh("node", ["scripts/harness/agent-hook.mjs"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "node scripts/harness/run.mjs" } })),
+    "unattended runner",
+  );
 
   // Agent: a specification proposal (skill draft-specs) is committed towards checkpoint A; owned files stay untouched.
   const gateId = JSON.parse(readFileSync(join(dir, "docs/plan/plan.json"), "utf8")).milestones[0].lines.at(-1).id;

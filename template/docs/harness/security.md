@@ -101,6 +101,9 @@ Nothing else: no `github.com`, gists or pastebins (anyone can publish there), no
 on the host and paste the code back. Add a host only for a need the work has, and treat every
 allowed host as reachable by an attacker who hijacks the agent.
 
+`node scripts/harness/run.mjs` (ADR-0020) refuses to start an unattended run unless this check
+passes through `runner.exec`, and runs every session and every re-check there.
+
 ### What it does not do
 
 - **A container is not a VM.** It shares the host's kernel; a kernel or Docker escape gets out.

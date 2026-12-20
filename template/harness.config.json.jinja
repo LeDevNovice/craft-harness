@@ -146,5 +146,23 @@
     ],
     "allowlist": {% if sandbox == 'devcontainer' %}".devcontainer/allowlist.txt"{% else %}null{% endif %},
     "deniedHost": "example.com"
+  },
+{%- set runnable = [] %}
+{%- for h in ['claude-code', 'codex', 'gemini-cli'] %}{% if h in harnesses %}{% set _ = runnable.append(h) %}{% endif %}{% endfor %}
+  "runner": {
+    "harness": {% if runnable %}"{{ runnable[0] }}"{% else %}null{% endif %},
+    "exec": {% if sandbox == 'devcontainer' %}["devcontainer", "exec", "--workspace-folder", "."]{% else %}[]{% endif %},
+    "maxLines": 3,
+    "sessionMinutes": 90,
+    "maxTurns": 300,
+    "weeklyReserve": 0.3,
+    "branchPrefix": "run/",
+{%- if profile == 'typescript' %}
+    "prepare": "pnpm install --frozen-lockfile --prefer-offline --silent",
+    "mutatePaths": ["src/**/domain/**/*.ts", "src/shared-kernel/**/*.ts"]
+{%- else %}
+    "prepare": null,
+    "mutatePaths": []
+{%- endif %}
   }
 }
