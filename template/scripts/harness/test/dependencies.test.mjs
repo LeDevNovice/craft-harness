@@ -56,10 +56,16 @@ describe("guard — dependencies", () => {
     refusedFor(completeWith(repo, addZod), "guard.dependency-added");
   });
 
-  it("accepts a new dependency named by the line's content", () => {
+  it("takes a dependency the line names as planned, and as high risk: the human commits it", () => {
     repo = withManifest("Parse the input with zod.");
-    const r = completeWith(repo, addZod);
-    assert.equal(r.code, 0, r.out);
+    const agent = completeWith(repo, addZod);
+    assert.notEqual(agent.code, 0);
+    assert.doesNotMatch(agent.out, /new dependency "zod" that the plan line does not name/);
+    assert.match(agent.out, /high-risk change, new dependency "zod"/);
+    const human = repo.run("git", ["commit", "-q", "-m", "feat(core): do M1.1\n\nWhy.\n\nPlan: M1.1"], {
+      HARNESS_HUMAN: "1",
+    });
+    assert.equal(human.code, 0, human.out);
   });
 
   it("refuses a dependency named only in notes, which the agent writes", () => {
@@ -127,10 +133,10 @@ describe("guard — dependencies", () => {
     assert.equal(r.code, 0, r.out);
   });
 
-  it("integrates a branch whose dependency its line named", () => {
+  it("integrates a branch whose dependency the human applied", () => {
     repo = withManifest("Parse the input with zod.");
     repo.git("switch", "-q", "-c", "side");
-    assert.equal(completeWith(repo, addZod).code, 0);
+    assert.equal(completeWith(repo, addZod, { env: { HARNESS_HUMAN: "1" } }).code, 0);
     repo.git("switch", "-q", "main");
     const merged = repo.run("git", ["merge", "--no-ff", "--no-edit", "side"]);
     assert.equal(merged.code, 0, merged.out);

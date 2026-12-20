@@ -21,3 +21,4 @@ Decisions about the template itself (generated projects get their own `docs/adr/
 | [0015](0015-local-event-journal.md) | Local event journal for gate refusals and overrides | Accepted |
 | [0016](0016-dependencies-are-human-decisions.md) | Dependencies are human decisions, enforced at install, at the tool call and at commit | Accepted |
 | [0017](0017-mutation-testing-on-domain-code.md) | Mutation testing on domain code, with a human-owned floor | Accepted |
+| [0018](0018-risk-tiered-human-review.md) | Risk-tiered human review: the human applies high-risk changes | Accepted |

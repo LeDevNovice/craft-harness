@@ -28,6 +28,7 @@ const DEFAULTS = {
   lanes: { root: "../{repo}-lanes", branchPrefix: "lane/" },
   events: { enabled: true },
   dependencies: { manifests: ["package.json", "**/package.json"] },
+  review: { zones: [], lowPaths: [], maxChangedLines: 400, ignoreForSize: [] },
 };
 
 /** Repository root (works inside linked worktrees too). */
@@ -50,6 +51,7 @@ export function config() {
     lanes: { ...DEFAULTS.lanes, ...raw.lanes },
     events: { ...DEFAULTS.events, ...raw.events },
     dependencies: { ...DEFAULTS.dependencies, ...raw.dependencies },
+    review: { ...DEFAULTS.review, ...raw.review },
   };
   return cached;
 }
@@ -213,6 +215,89 @@ export function leavesRegistry(name, spec) {
   if (/^(workspace|catalog):/.test(value)) return false;
   if (value.startsWith("npm:")) return value.slice(4).replace(/^(@?[^@]+).*$/, "$1") !== name;
   return value.includes(":") || value.includes("/");
+}
+
+// ---------- risk tiers (docs/harness/README.md › Who reviews what) ----------
+
+export const TIERS = ["low", "normal", "high"];
+
+/** Plan lines the staged change works on: in progress, or completed by this change. */
+export function stagedWorkedLines() {
+  try {
+    const head = readPlanAt("HEAD");
+    const before = new Map(head ? lines(head).map((l) => [l.id, l.status]) : []);
+    return lines(readPlanStaged()).filter(
+      (l) => l.status === "in_progress" || (DONE.has(l.status) && !DONE.has(before.get(l.id))),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Dependency names the manifests at `to` (a commit, or ":" for the index) declare and `from` did not. */
+export function addedDependencies(from, to) {
+  const known = declaredDependencies(from);
+  const added = [];
+  for (const path of manifestPaths(to))
+    for (const name of manifestDependencies(readManifest(path, to)).keys())
+      if (!known.has(name) && !added.some((a) => a.name === name)) added.push({ name, path });
+  return added;
+}
+
+/**
+ * Why a change is risky, deterministically (ADR-0018). `from`..`to` is a range, or `to` = ":" for the
+ * staged change. Each reason has a key and a tier; the change's tier is the highest of them, `low`
+ * when every file is in `review.lowPaths`, `normal` otherwise.
+ */
+export function riskReasons({ from, to, worked }) {
+  const { review } = config();
+  const range = to === ":" ? ["--cached", from] : [from, to];
+  const stat = git(["-c", "core.quotePath=false", "diff", "--numstat", "--no-renames", ...range], {
+    allowFail: true,
+  });
+  const files = (stat ? stat.split("\n") : []).map((row) => {
+    const [added, deleted, path] = row.split("\t");
+    return { path, lines: (Number(added) || 0) + (Number(deleted) || 0) }; // "-": binary
+  });
+  const reasons = [];
+  for (const file of files)
+    for (const zone of review.zones)
+      if (matchesAny(file.path, zone.paths))
+        reasons.push({
+          kind: "zone",
+          key: `zone ${zone.name} ${file.path}`,
+          path: file.path,
+          tier: zone.tier ?? "high",
+          text: `zone "${zone.name}": ${file.path}`,
+        });
+  const counted = files.filter((f) => !matchesAny(f.path, review.ignoreForSize));
+  const size = counted.reduce((sum, f) => sum + f.lines, 0);
+  if (size > review.maxChangedLines)
+    reasons.push({
+      kind: "size",
+      key: "size",
+      tier: "high",
+      text: `${size} changed lines > maxChangedLines ${review.maxChangedLines}: split the line`,
+    });
+  for (const { name, path } of addedDependencies(from, to))
+    reasons.push({
+      kind: "dependency",
+      key: `dependency ${name}`,
+      path,
+      tier: "high",
+      text: `new dependency "${name}" (${path})`,
+    });
+  for (const line of worked)
+    if (line.risk === "high")
+      reasons.push({
+        kind: "declared",
+        key: `declared ${line.id}`,
+        tier: "high",
+        text: `plan line ${line.id} declares "risk": "high"`,
+      });
+  const base = files.length && files.every((f) => matchesAny(f.path, review.lowPaths)) ? "low" : "normal";
+  const tier = reasons.reduce((t, r) => (TIERS.indexOf(r.tier) > TIERS.indexOf(t) ? r.tier : t), base);
+  return { tier, reasons, files, size };
 }
 
 // ---------- paths and globs ----------

@@ -59,6 +59,11 @@ categories 1–4; ignore taste and "might need". Re-review after a fix that chan
   Decisions: the Decision lines, or "none".
   Follow-ups: what the human should know or do.
   ```
-- `git add -A && git commit` with the planned message, a why-body, `Decision:` lines if any, and
-  the trailer `Plan: <id>`. If a hook refuses, fix the cause; never bypass.
+- `git add -A`, then `node scripts/harness/risk.mjs`. On `high` (a review zone, more than
+  `maxChangedLines`, a new dependency, or the line declares `"risk": "high"`): paste its output in
+  the progress note's Follow-ups, leave the change staged with the commit message you would use,
+  and stop. The human reviews the staged diff and commits it. Above `maxChangedLines`, say how the
+  line could be split.
+- Otherwise `git commit` with the planned message, a why-body, `Decision:` lines if any, and the
+  trailer `Plan: <id>`. If a hook refuses, fix the cause; never bypass.
 - End the session. The next line starts in a fresh context.

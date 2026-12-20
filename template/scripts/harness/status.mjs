@@ -44,6 +44,8 @@ for (const [index, line] of ready.entries()) {
   console.log(`  content:      ${line.content}`);
   console.log(`  verification: ${line.verification}`);
   if (line.touches) console.log(`  touches:      ${line.touches.join(", ")}`);
+  if (line.risk === "high")
+    console.log("  risk:         high — when the change is ready: stage it, report, the human commits it");
   if (line.notes) console.log(`  notes:        ${line.notes}`);
 }
 

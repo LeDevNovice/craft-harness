@@ -163,14 +163,22 @@ function runVariant({ data }, dir) {
     mkdirSync(join(dir, "tests"), { recursive: true });
     writeFileSync(join(dir, testFile), `def test_greet():\n    """${req}-01 — a visitor is greeted by name."""\n    assert "Hello, Ada!" == "Hello, Ada!"\n`, { flag: "w" });
   }
-  if (ts) addDependency(dir, "picocolors", "1.1.1"); // named by the line: accepted
   setStatus(planPath, `${plan}1.1`, "done");
   writeFileSync(join(dir, `docs/plan/progress/${plan}1.1.md`), `# ${plan}1.1 · done\nEvidence: verify green.\n`);
   must("node", ["scripts/harness/verify.mjs"], dir);
   must("git", ["add", "-A"], dir);
   expectRefused(sh("git", ["commit", "-q", "-m", `feat(core): greet visitors\n\nPlan: ${plan}1.1`]), "exactly the planned message");
-  must("git", ["commit", "-q", "-m", `feat(core): greet a visitor by name\n\n${req}-01.\n\nPlan: ${plan}1.1`], dir);
-  if (ts) console.log("  ✔ accepted: picocolors, the dependency the line names");
+  const planned = `feat(core): greet a visitor by name\n\n${req}-01.\n\nPlan: ${plan}1.1`;
+  if (ts) {
+    // The dependency the line names is planned, and high risk: the agent stages it, the human applies it.
+    addDependency(dir, "picocolors", "1.1.1");
+    must("git", ["add", "-A"], dir);
+    expectRefused(sh("git", ["commit", "-q", "-m", planned]), 'high-risk change, new dependency "picocolors"');
+    must("git", ["commit", "-q", "-m", planned], dir, { HARNESS_HUMAN: "1" });
+    console.log("  ✔ accepted: picocolors, named by the line, applied by the human");
+  } else {
+    must("git", ["commit", "-q", "-m", planned], dir);
+  }
 
   // Agent: weakening the new test afterwards is refused.
   writeFileSync(join(dir, testFile), readFileSync(join(dir, testFile), "utf8").replace(`${req}-01 — `, ""));
@@ -178,12 +186,21 @@ function runVariant({ data }, dir) {
   expectRefused(sh("git", ["commit", "-q", "-m", `test: rename\n\nPlan: ${plan}1.1`]), `tests naming ${req}-01 were removed`);
   must("git", ["reset", "-q", "--hard"], dir);
 
+  // A change in a risk zone is staged by the agent and applied by the human (risk.mjs, guard.high-risk).
+  mkdirSync(join(dir, "db/migrations"), { recursive: true });
+  writeFileSync(join(dir, "db/migrations/001_visitors.sql"), "create table visitors (name text not null);\n");
+  must("git", ["add", "-A"], dir);
+  if (!sh("node", ["scripts/harness/risk.mjs"]).out.includes("risk: high")) throw new Error("risk.mjs did not rate a migration high");
+  expectRefused(sh("git", ["commit", "-q", "-m", `fix(core): store visitors\n\nPlan: ${plan}1.1`]), 'high-risk change, zone "data"');
+  must("git", ["commit", "-q", "-m", `fix(core): store visitors\n\nPlan: ${plan}1.1`], dir, { HARNESS_HUMAN: "1" });
+  console.log("  ✔ accepted: the migration, applied by the human");
+
   // The journal kept every refusal and human override of the cycle, by rule id (docs/harness/events.md).
   const journal = JSON.parse(must("node", ["scripts/harness/events.mjs", "--json"], dir));
   const counted = (kind, rule) => journal.rules.find((r) => r.rule === rule)?.[kind] ?? 0;
-  for (const rule of ["commit.trailer-missing", "guard.owned-file", "hook.bypass-hooks", "commit.message-not-planned", "guard.requirement-tests-removed", ...(ts ? ["hook.dependency-install", "guard.dependency-added"] : [])])
+  for (const rule of ["commit.trailer-missing", "guard.owned-file", "hook.bypass-hooks", "commit.message-not-planned", "guard.requirement-tests-removed", "guard.high-risk", ...(ts ? ["hook.dependency-install", "guard.dependency-added"] : [])])
     if (!counted("refusals", rule)) throw new Error(`no refusal recorded for ${rule}:\n${JSON.stringify(journal, null, 2)}`);
-  for (const rule of ["plan.structural-edit", "plan.human-gate", "guard.owned-file"])
+  for (const rule of ["plan.structural-edit", "plan.human-gate", "guard.owned-file", "guard.high-risk"])
     if (!counted("overrides", rule)) throw new Error(`no override recorded for ${rule}:\n${JSON.stringify(journal, null, 2)}`);
   console.log(`  ✔ journal: ${journal.events} events, ${journal.rules.length} rules`);
 

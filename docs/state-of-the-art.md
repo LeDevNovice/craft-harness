@@ -283,3 +283,30 @@ Sources: [Thoughtworks Radar, *Mutation testing*](https://www.thoughtworks.com/r
 [Ivanković et al., *State of Mutation Testing at Google*](https://research.google/pubs/pub46584/) ·
 [Foster et al., *Mutation-Guided LLM-based Test Generation at Meta*](https://arxiv.org/abs/2501.12862) ·
 [StrykerJS, incremental mode](https://stryker-mutator.io/docs/stryker-js/incremental/)
+
+## 16. Review by risk, and rebuild understanding at checkpoints
+
+**Finding.** Thoughtworks Radar Vol. 35 puts *risk-tiered human oversight* in Trial: humans apply
+the riskiest changes, review intermediate ones, and let low-risk ones through the pipeline. Risk is
+set by zones, or by a model the Radar calls fallible. In Caution, it puts *human-in-the-loop
+theater*, approval of diffs nobody can evaluate. Vercel lets 58% of the pull requests in its largest
+monorepo merge without human review, with hard rules a model never overrides: a CODEOWNERS path, or
+more than 100 files, always gets a human. Meta's RADAR reports about a third of the revert rate on
+the diffs it reviewed. Human review has a capacity: in the Cisco study, defect finding drops past
+200–400 lines per review. Understanding is the main outcome of code review (Bacchelli and Bird), and
+AI assistance lowered comprehension by 17 points in Anthropic's 2026 RCT. Retrieval practice,
+answering questions, retains more than rereading does (Roediger and Karpicke).
+
+**Consequence.** `risk.mjs` sets a deterministic tier from human-owned zones, size, new
+dependencies and declared risk. The human applies `high` changes, and the guard refuses the agent's
+commit. Checkpoints add a one-page understanding section, ending in questions with their answers
+(ADR-0018).
+
+Sources: [Thoughtworks Radar, *Risk-tiered human oversight*](https://www.thoughtworks.com/radar/techniques/risk-tiered-human-oversight) ·
+[*Human-in-the-loop theater*](https://www.thoughtworks.com/radar/techniques/human-in-the-loop-theater) ·
+[Vercel](https://vercel.com/blog/58-percent-of-prs-in-our-largest-monorepo-merge-without-human-review) ·
+[Meta RADAR](https://arxiv.org/abs/2605.30208) ·
+[SmartBear / Cisco](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/) ·
+[Bacchelli & Bird](https://doi.org/10.1109/ICSE.2013.6606617) ·
+[Anthropic, *AI assistance and coding skills*](https://www.anthropic.com/news/AI-assistance-coding-skills) ·
+[Osmani, *Comprehension Debt*](https://addyosmani.com/blog/comprehension-debt/)

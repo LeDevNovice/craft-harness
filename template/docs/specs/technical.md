@@ -30,5 +30,9 @@ Levels, tools, what runs on each commit, what runs nightly.
 ## 6. Operations
 Deployment, observability, backups, security, privacy.
 
+Risk zones: the paths where a change needs the human to apply it (data migrations, authorization,
+infrastructure, money…), copied into `harness.config.json` › `review.zones`
+(`docs/harness/README.md` › Who reviews what).
+
 ## 7. Deliberately absent
 Each thing not built, and the condition that would make it worth adding.

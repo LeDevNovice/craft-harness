@@ -2,7 +2,8 @@
 //   node scripts/harness/plan-check.mjs            → validate the working-tree plan (verify, CI)
 //   node scripts/harness/plan-check.mjs --staged   → also compare the staged plan with HEAD (pre-commit)
 // Rules:
-//   1. Structure: unique ids matching planIdPattern, known statuses, non-empty message/content/verification.
+//   1. Structure: unique ids matching planIdPattern, known statuses, non-empty message/content/verification,
+//      `risk` absent or "high".
 //   2. Dependencies: `dependsOn` names earlier lines only (no cycles). A line without `dependsOn` depends on
 //      the previous line, so a plain plan is strictly sequential.
 //   3. Order: a line may be in_progress, done or blocked only when all its dependencies are done.
@@ -42,6 +43,9 @@ all.forEach((line, index) => {
     problems.push(structure(`${line.id}: id does not match planIdPattern /${config().planIdPattern}/`));
   if (!STATUSES.includes(line.status))
     problems.push(structure(`${line.id}: unknown status "${line.status}"`));
+  // Optional, human-owned like every field but status and notes: the human applies this line (ADR-0018).
+  if ("risk" in line && line.risk !== "high")
+    problems.push(structure(`${line.id}: "risk" can only be "high" (other tiers are computed)`));
   for (const field of ["message", "content", "verification"]) {
     if (typeof line[field] !== "string" || line[field].trim() === "")
       problems.push(structure(`${line.id}: missing "${field}"`));

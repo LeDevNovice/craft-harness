@@ -55,12 +55,13 @@ milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line 
 
 | Script | Runs in | Refuses |
 | --- | --- | --- |
-| `guard.mjs` | pre-commit, `verify` | staged edits to owned paths; deleted, focused or skipped tests; tests that stop naming a requirement; removed threshold lines (owned files are left to the ownership rule); on a merge, only what the resolution changed; dependencies the worked line does not name, sources outside the registry, `packageManager` and override changes; comments that disable a mutant (`tests.suppressPatterns`) |
+| `guard.mjs` | pre-commit, `verify` | staged edits to owned paths; deleted, focused or skipped tests; tests that stop naming a requirement; removed threshold lines (owned files are left to the ownership rule); on a merge, only what the resolution changed; dependencies the worked line does not name, sources outside the registry, `packageManager` and override changes; comments that disable a mutant (`tests.suppressPatterns`); high-risk changes (`review` zones, size, new dependency, declared `risk`) unless the human commits them |
 | `plan-check.mjs` | pre-commit (`--staged`), `verify`, CI | duplicate or malformed ids; unknown statuses; missing fields; `dependsOn` forward or unknown; work started before its dependencies are done; overlapping lines in progress; structural edits, checkpoint closings and lines marked `provided` without the human variables (on a merge: only those made by the resolution) |
 | `requirements-check.mjs` | pre-commit, `verify`, CI | a requirement cited by a finished line that is undefined or named by no test (owned files never count as coverage) |
 | `commit-msg.mjs` | commit-msg | non-Conventional headers; missing `Plan:` trailer; a completing commit whose header differs from the plan; two lines completed at once; `feat`/`chore` commits that reference a line without completing it; `<id>a` trailers on anything but a non-completing `refactor:` |
 | `agent-hook.mjs` | adapters (pre-tool-use) | edits and shell writes to owned paths and to the event journal; installing or running a package no manifest declares and the line in progress does not name; `--no-verify`, force push, history rewrites, `branch -D`, `clean -f`, hooks-path changes, `HARNESS_*` variables, project-specific forbidden commands |
 | `events.mjs` | the human, skill `audit-harness` | nothing: summarises the event journal by rule (refusals, overrides, lines, actors) |
+| `risk.mjs` | the agent before committing, skill `close-milestone` (review map), the human | nothing: prints the tier of the staged change or of a range, per commit with `--per-commit` |
 | `verify.mjs` | before every commit (agent), pre-push and CI (`--ci`) | the plan (without the comparison with HEAD), the requirements, the staged guard and the project check; with `--ci`, the harness self-tests instead of the guard |
 
 Human variables: `HARNESS_HUMAN=1` (owned files, trailer-less commits), `HARNESS_PLAN_EDIT=1`
@@ -106,3 +107,4 @@ is a structural plan edit when both parents changed the plan's structure.
 | `lanes.root`, `.branchPrefix` | Where lane worktrees go (`{repo}` = repository name; must be outside it) and their branch prefix |
 | `events.enabled` | Record gate refusals and human overrides in the local event journal (default `true`) |
 | `dependencies.manifests` | Manifests the dependency gate reads, in `package.json` format (default `package.json`, `**/package.json`) |
+| `review.zones`, `.lowPaths`, `.maxChangedLines`, `.ignoreForSize` | Risk tiers (ADR-0018): zone paths and size make a change `high` (the human applies it); `lowPaths` only makes it `low` |

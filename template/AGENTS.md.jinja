@@ -76,13 +76,16 @@ Plan: {{ plan_prefix }}1.2
 
 Stop, report what you saw and end the session when: two attempts failed; an API differs from its
 documentation; a requirement is ambiguous or contradicts a test; a budget or threshold is exceeded;
-the line needs a secret, an account, a deploy, a human decision or a human checkpoint.
+the line needs a secret, an account, a deploy, a human decision or a human checkpoint; the change is
+high-risk (`node scripts/harness/risk.mjs` says `high`): stage it, write the progress note with that
+output, and report: the human reviews and commits it.
 
 ## Commands
 
 - `node scripts/harness/status.mjs` — where we are
 - `node scripts/harness/verify.mjs` — the definition-of-done gate (before every commit)
 - `node scripts/harness/review-prompt.mjs` — the fresh-context review prompt for the staged change
+- `node scripts/harness/risk.mjs` — the staged change's risk tier: `high` means the human commits it
 - `node scripts/harness/lanes.mjs ready` — lines that can run in parallel (skill `run-lanes`)
 {%- if profile == 'typescript' %}
 - `pnpm check` — types, lint, format, boundaries, unit tests
