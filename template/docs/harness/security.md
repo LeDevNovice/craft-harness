@@ -77,6 +77,11 @@ devcontainer exec --workspace-folder . node scripts/harness/sandbox-check.mjs
 devcontainer exec --workspace-folder . claude      # or codex, gemini: sign in once, kept in a volume
 ```
 
+If `devcontainer up` fails with `additional privileges requested: pass "--allow=fs.read=…/Dockerfile-with-features"`,
+your Buildx (0.37.2 or later) checks file access and your Docker Compose does not yet grant it to
+the Dockerfile the CLI generates outside the build context (docker/compose#14285). Run that one
+command with `BUILDX_BAKE_ENTITLEMENTS_FS=0`: it lifts the check for that build only.
+
 Use the Dev Containers CLI for unattended runs. The VS Code extension copies your `.gitconfig` and
 forwards your credential helper and SSH agent into the container: fine for interactive work, but the
 check then fails, as it should. On Linux, start it as your own user, not root: the CLI gives `node`

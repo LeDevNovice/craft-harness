@@ -31,7 +31,9 @@ try {
   // The container's user takes the host user's uid; root (uid 0) cannot be mapped, so give the files to 1000.
   if (process.getuid?.() === 0) must("chown", ["-R", "1000:1000", dir], dir);
 
-  must("devcontainer", ["up", ...devcontainerArgs], dir);
+  // Buildx ≥ 0.37.2 refuses the CLI's generated Dockerfile, outside the build context, unless Compose
+  // grants it (docker/compose#14285): lift that check for this build only (docs/harness/security.md).
+  must("devcontainer", ["up", ...devcontainerArgs], dir, { BUILDX_BAKE_ENTITLEMENTS_FS: "0" });
   const inside = (command) => run("devcontainer", ["exec", ...devcontainerArgs, "sh", "-c", command], dir);
   const mustInside = (command, what) => {
     const r = inside(command);

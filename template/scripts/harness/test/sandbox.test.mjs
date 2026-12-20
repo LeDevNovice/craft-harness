@@ -112,11 +112,11 @@ describe("sandbox-check.mjs", () => {
   it("run for real outside a sandbox, exits 1 with a clear message", () => {
     const repo = makeRepo();
     try {
-      // root, or a writable .git/hooks, or open egress: a test machine is never a sandbox
+      // root, writable git hooks or open egress: a test machine is never a sandbox, whatever the reason
       const out = repo.node("sandbox-check.mjs");
       assert.equal(out.code, 1);
       assert.match(out.out, /Not a sandbox: \d of 7 checks failed/);
-      assert.match(out.out, /\.git\/hooks is writable|runs as root/);
+      assert.match(out.out, /^✖ \S/m);
       const json = JSON.parse(repo.node("sandbox-check.mjs", ["--json"]).out);
       assert.equal(json.ok, false);
     } finally {
