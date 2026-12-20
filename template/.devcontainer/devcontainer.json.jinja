@@ -1,0 +1,13 @@
+// The agent's sandbox (docs/harness/security.md › Sandbox). Human-owned.
+// Unattended runs: `devcontainer up --workspace-folder .` then `devcontainer exec --workspace-folder . <command>`.
+// The VS Code extension forwards your git credentials and SSH agent into the container: fine for
+// interactive work, but then `scripts/harness/sandbox-check.mjs` fails, by design.
+{
+  "name": "{{ project_name }} — agent sandbox",
+  "dockerComposeFile": "compose.yaml",
+  "service": "agent",
+  "workspaceFolder": "/workspace",
+  "remoteUser": "node",
+  "updateRemoteUserUID": true,
+  "shutdownAction": "stopCompose"
+}

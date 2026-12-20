@@ -1,0 +1,32 @@
+# The agent's sandbox image (docs/harness/security.md › Sandbox). Human-owned.
+# Base and tools are pinned: node 26.15.1 on Debian bookworm, and each CLI at a version published
+# more than 7 days before this file was written (the same cooldown as pnpm's minimumReleaseAge).
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends git ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+{%- set clis = [] %}
+{%- if 'claude-code' in harnesses %}{% set _ = clis.append('@anthropic-ai/claude-code@2.1.346') %}{% endif %}
+{%- if 'codex' in harnesses %}{% set _ = clis.append('@openai/codex@0.177.4') %}{% endif %}
+{%- if 'gemini-cli' in harnesses %}{% set _ = clis.append('@google/gemini-cli@0.73.0') %}{% endif %}
+{%- if clis %}
+
+# Coding-agent CLIs of the harnesses this project configures.
+RUN npm install --global --no-fund --no-audit {{ clis | join(' ') }} && npm cache clean --force
+{%- endif %}
+{%- if profile == 'typescript' %}
+
+# The package manager package.json pins (packageManager), so that the sandbox installs as CI does.
+COPY --from=project package.json /tmp/package.json
+RUN npm install --global --no-fund --no-audit "$(node -p "require('/tmp/package.json').packageManager.split('+')[0]")" \
+  && npm cache clean --force && rm /tmp/package.json
+{%- endif %}
+
+# Where the harnesses keep their sign-in (named volumes in compose.yaml): owned by node, so that
+# the first mount of an empty volume copies that ownership.
+RUN mkdir -p /home/node/.claude /home/node/.codex /home/node/.gemini \
+  && chown -R node:node /home/node
+
+USER node
+WORKDIR /workspace

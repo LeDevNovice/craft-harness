@@ -310,3 +310,34 @@ Sources: [Thoughtworks Radar, *Risk-tiered human oversight*](https://www.thought
 [Bacchelli & Bird](https://doi.org/10.1109/ICSE.2013.6606617) ·
 [Anthropic, *AI assistance and coding skills*](https://www.anthropic.com/news/AI-assistance-coding-skills) ·
 [Osmani, *Comprehension Debt*](https://addyosmani.com/blog/comprehension-debt/)
+
+## 17. A sandbox before an agent runs alone
+
+**Finding.** Thoughtworks Radar Vol. 35 puts *agent sandboxing* in Adopt, as a sensible default for
+all agents, and lists it among the prerequisites of *unattended overnight agentic builds* (Trial).
+Meta's *Agents Rule of Two* says an agent should combine at most two of three capabilities:
+untrusted input, private data, and changing state or communicating out. A coding agent needs the
+first two, so the sandbox cuts the third at the network. Harness-native sandboxes are not a
+boundary by their vendors' own account: Claude Code's documentation says whoever chooses the
+commands can get around its Bash sandbox, and recommends a container or VM for unattended runs.
+Allowlists are not trust: GitLab reported an agent escaping through bugs in a package proxy its
+sandbox could reach. Anthropic's reference dev container firewall leaves DNS and SSH open and allows
+GitHub's whole ranges; Docker's `internal` networks stopped forwarding external DNS in Engine 26
+(CVE-2024-29018). Persistence through uncommitted configuration files (`.claude/settings.json`,
+`.vscode/tasks.json`) appeared in the 2026 Mini Shai-Hulud campaign.
+
+**Consequence.** `sandbox-check.mjs` defines the sandbox by checks: not root, no direct egress or
+external DNS, an enforced allowlist, read-only harness files and git hooks, no credentials, no human
+override. The generated dev container implements it with an `internal` network, a Squid proxy that
+allows the harness and registry hosts by name, and read-only mounts. Any other sandbox that passes
+the check will do (ADR-0019).
+
+Sources: [Thoughtworks Radar, *Agent sandboxing*](https://www.thoughtworks.com/radar/techniques/agent-sandboxing) ·
+[Meta, *Agents Rule of Two*](https://ai.meta.com/blog/practical-ai-agent-security/) ·
+[Claude Code, *Sandboxing*](https://code.claude.com/docs/en/sandboxing) ·
+[Claude Code, *Network access requirements*](https://code.claude.com/docs/en/network-config) ·
+[GitLab, AI agent sandbox](https://about.gitlab.com/blog/ai-agent-sandbox/) ·
+[Anthropic reference firewall](https://github.com/anthropics/claude-code/blob/main/.devcontainer/init-firewall.sh) ·
+[Docker Engine 26.0 release notes](https://docs.docker.com/engine/release-notes/26.0/) ·
+[Docker Sandboxes](https://www.docker.com/products/docker-sandboxes/) ·
+[CSA, Mini Shai-Hulud](https://labs.cloudsecurityalliance.org/research/csa-research-note-mini-shai-hulud-ai-toolchain-supply-chain/)

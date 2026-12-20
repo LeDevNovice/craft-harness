@@ -13,7 +13,7 @@ const keep = process.argv.includes("--keep");
 const variants = [
   { name: "typescript-default", data: { project_name: "Demo App", owner: "octocat" } },
   { name: "typescript-all-harnesses", data: { project_name: "All Harnesses", owner: "octocat", harnesses: ["claude-code", "codex", "deepseek-harness", "cursor", "copilot", "gemini-cli"] } },
-  { name: "agnostic-codex-copilot", data: { project_name: "Py Service", owner: "octocat", profile: "none", harnesses: ["codex", "copilot", "gemini-cli", "deepseek-harness"], requirement_prefix: "RG", plan_prefix: "J" } },
+  { name: "agnostic-codex-copilot", data: { project_name: "Py Service", owner: "octocat", profile: "none", harnesses: ["codex", "copilot", "gemini-cli", "deepseek-harness"], requirement_prefix: "RG", plan_prefix: "J", sandbox: "none" } },
 ];
 
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("HARNESS_")));
@@ -53,12 +53,16 @@ function runVariant({ data }, dir) {
   if (existsSync(setupSteps) && !/^  copilot-setup-steps:$/m.test(readFileSync(setupSteps, "utf8")))
     throw new Error("copilot-setup-steps.yml must define the copilot-setup-steps job");
   const sh = (cmd, cmdArgs, extra = {}, input) => run(cmd, cmdArgs, dir, extra, input);
+  checkSandboxFiles(dir, { sandbox: (data.sandbox ?? "devcontainer") === "devcontainer", ts, harnesses });
 
   must("node", ["scripts/harness/install.mjs"], dir);
   if (ts) must("pnpm", ["install"], dir);
   must("node", ["scripts/harness/verify.mjs", "--ci"], dir);
   must("git", ["add", "-A"], dir);
   must("git", ["commit", "-q", "-m", "chore: add the agent harness"], dir, { HARNESS_HUMAN: "1" });
+
+  // This machine is not a sandbox: the contract says so, and why (ADR-0019).
+  expectRefused(sh("node", ["scripts/harness/sandbox-check.mjs"]), "Not a sandbox");
 
   // Agent: a specification proposal (skill draft-specs) is committed towards checkpoint A; owned files stay untouched.
   const gateId = JSON.parse(readFileSync(join(dir, "docs/plan/plan.json"), "utf8")).milestones[0].lines.at(-1).id;
@@ -226,6 +230,37 @@ function setStatus(path, id, status) {
 function run(cmd, args, cwd, extra = {}, input) {
   const r = spawnSync(cmd, args, { cwd, env: { ...env, ...extra }, encoding: "utf8", input });
   return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+}
+
+/** The dev container is generated only when asked, its allowlist from the answers, and it mounts read-only every file the sandbox check requires to be. */
+function checkSandboxFiles(dir, { sandbox, ts, harnesses }) {
+  for (const path of [".devcontainer/compose.yaml", ".devcontainer/allowlist.txt", ".devcontainer/Dockerfile", ".vscode/extensions.json"])
+    if (existsSync(join(dir, path)) !== sandbox) throw new Error(`${path} should ${sandbox ? "" : "not "}be generated`);
+  const config = JSON.parse(readFileSync(join(dir, "harness.config.json"), "utf8"));
+  for (const owned of [".devcontainer/**", ".vscode/**"])
+    if (!config.ownedPaths.includes(owned)) throw new Error(`${owned} must be a human-owned path`);
+  if (!sandbox) {
+    if (config.sandbox.allowlist !== null) throw new Error("without a dev container, sandbox.allowlist must be null");
+    return;
+  }
+  const hosts = readFileSync(join(dir, ".devcontainer/allowlist.txt"), "utf8")
+    .split("\n")
+    .map((l) => l.replace(/#.*/, "").trim())
+    .filter(Boolean);
+  const expected = [
+    ...(harnesses.includes("claude-code") ? ["api.anthropic.com", "claude.ai", "platform.claude.com"] : []),
+    ...(harnesses.includes("codex") ? ["api.openai.com", "auth.openai.com", "chatgpt.com"] : []),
+    ...(harnesses.includes("gemini-cli") ? ["generativelanguage.googleapis.com", "cloudcode-pa.googleapis.com", "oauth2.googleapis.com"] : []),
+    ...(ts ? ["registry.npmjs.org"] : []),
+  ];
+  if (hosts.join(" ") !== expected.join(" ")) throw new Error(`allowlist is [${hosts}], expected [${expected}]`);
+  const compose = readFileSync(join(dir, ".devcontainer/compose.yaml"), "utf8");
+  const mounted = new Set([...compose.matchAll(/<<: \*read-only, source: \.\.\/(\S+), target: \/workspace\/(\S+) \}/g)].map((m) => (m[1] === m[2] ? m[1] : `${m[1]}≠${m[2]}`)));
+  const required = [...config.sandbox.readOnly, ".git/config", ".git/hooks"].filter((path) => path.startsWith(".git/") || existsSync(join(dir, path)));
+  const missing = required.filter((path) => !mounted.has(path));
+  if (missing.length) throw new Error(`compose.yaml does not mount read-only: ${missing.join(", ")}`);
+  if (!/internal: true/.test(compose)) throw new Error("the agent's network must be internal");
+  console.log(`  ✔ dev container: ${hosts.length} allowed hosts, ${mounted.size} read-only mounts`);
 }
 
 function addDependency(dir, name, version) {

@@ -2,7 +2,7 @@
 //   node scripts/harness/install.mjs
 // Activates the git hooks, checks the Node version and repairs the skills link of the Claude Code
 // adapter (symlinks can be lost on Windows checkouts).
-import { chmodSync, existsSync, lstatSync, readdirSync, symlinkSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { git, repoRoot } from "./lib.mjs";
 
@@ -14,8 +14,14 @@ if (major < 22) {
 }
 
 if (git(["rev-parse", "--git-dir"], { allowFail: true }) === null) git(["init", "-b", "main"], { cwd: root });
-git(["config", "core.hooksPath", ".githooks"], { cwd: root });
-for (const hook of readdirSync(join(root, ".githooks"))) chmodSync(join(root, ".githooks", hook), 0o755);
+// Writes only what is missing: inside the sandbox .git/config and .githooks are read-only, and pnpm
+// install runs this script (prepare) there too.
+if (git(["config", "--get", "core.hooksPath"], { allowFail: true, cwd: root }) !== ".githooks")
+  git(["config", "core.hooksPath", ".githooks"], { cwd: root });
+for (const hook of readdirSync(join(root, ".githooks"))) {
+  const path = join(root, ".githooks", hook);
+  if ((statSync(path).mode & 0o111) !== 0o111) chmodSync(path, 0o755);
+}
 console.log("✔ git hooks active (.githooks)");
 
 // .claude/skills belongs to the Claude Code adapter only (CLAUDE.md), not to Cursor.

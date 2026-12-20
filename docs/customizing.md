@@ -17,6 +17,13 @@ All rules live in `harness.config.json` (reference: [architecture](architecture.
   overrides), its globs to `dependencies.manifests`, and a guard self-test per rule. Ship it with
   the profile that needs it (ADR-0004), together with that ecosystem's install-time settings
   (release-age cooldown, build-script allowlist) as owned paths.
+- **The sandbox's allowlist.** `.devcontainer/allowlist.txt` lists, one per line, the hosts the
+  sandbox may reach over HTTPS (a leading dot also allows subdomains). Add one only for a need the
+  work has: a private registry, a documentation site the agent must read. Never a host where anyone
+  can publish (code hosts, gists, pastebins, file shares). A harness the template does not install
+  (DeepSeek Harness, Cursor's CLI) needs its CLI in `.devcontainer/Dockerfile` and its hosts here.
+  If you replace the dev container, keep `sandbox.readOnly` and `sandbox.allowlist` true to your
+  sandbox: `sandbox-check.mjs` reads them.
 - **More owned paths.** Published contracts, migrations already applied, design tokens: add globs to
   `ownedPaths` and the same lines to `.github/CODEOWNERS`.
 

@@ -4,6 +4,23 @@ Versions are git tags; `copier update` moves a project between them.
 
 ## Unreleased
 
+### Sandbox
+
+- Agents get a sandbox to run in alone (ADR-0019, #29). `scripts/harness/sandbox-check.mjs` defines
+  it by seven checks, run inside the environment: not root, no direct egress (IPv4 and IPv6), no
+  external DNS, a proxy that refuses hosts off the allowlist, read-only harness files (`sandbox.readOnly`,
+  plus `.git/hooks` and `.git/config`), no credentials in reach, no `HARNESS_*` variable. A new Copier
+  question, `sandbox` (default `devcontainer`), generates `.devcontainer/`: the agent on an `internal`
+  Docker network, a Squid proxy pinned by digest that allows the selected harnesses' inference and
+  sign-in hosts and, for the TypeScript profile, `registry.npmjs.org`; the harness files mounted
+  read-only; no credential mounted, the harness sign-in in a named volume, git identity from
+  `GIT_AUTHOR_*`. The image pins Node 26 by digest, Claude Code 2.1.346, Codex 0.177.4, Gemini CLI
+  0.73.0 and pnpm from `packageManager`. `.devcontainer/**` and `.vscode/**` become human-owned.
+  `scripts/test-sandbox.mjs` starts the generated dev container in CI and checks the contract and an
+  agent commit from inside.
+- `install.mjs` writes `core.hooksPath` and hook modes only when they differ, so `pnpm install`
+  works where `.git/config` is read-only.
+
 ### Gates
 
 - Risk-tiered review (ADR-0018, #28). `risk.mjs` rates a change `high`, `normal` or `low`, from
@@ -58,6 +75,11 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Upgrading
 
+- `uvx copier update` asks the new `sandbox` question; the default adds `.devcontainer/` and
+  `.vscode/extensions.json`, `"sandbox"` to `harness.config.json`, and `.devcontainer/**` and
+  `.vscode/**` to `ownedPaths` and CODEOWNERS. Commit the update with `HARNESS_HUMAN=1`. If you
+  already keep a `.vscode/` or `.devcontainer/` of your own, merge by hand: both become read-only for
+  the agent. Answer `none` to keep your own sandbox, which must then pass `sandbox-check.mjs`.
 - After `uvx copier update`, set `review.zones` in `harness.config.json` to your project's risky
   paths; the defaults cover migrations, `auth/`, `security/` and infrastructure files. A dependency
   the line names, and any change to a zone, now stops the agent with the change staged: you commit

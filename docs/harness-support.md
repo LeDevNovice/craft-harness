@@ -38,6 +38,7 @@ commit), and a reviewer subagent. They are generated for the harnesses chosen at
 | Fresh-context reviewer | `reviewer` subagent | `review-prompt.mjs \| codex exec -` | subagent | subagent / headless | headless | headless |
 | Parallel lanes | `lanes.mjs` (or native worktrees) | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` |
 | Authority | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI |
+| In the dev container (`sandbox: devcontainer`) | CLI installed; proxy variables honoured (documented); sign-in in volume `claude-config` | CLI installed; proxy variables honoured by its HTTP clients; sign-in in `codex-home` | not installed: add it to the Dockerfile | not installed: add `cursor-agent` to the Dockerfile | cloud agent: runs on GitHub, with GitHub's own firewall; CLI not installed | CLI installed; proxy variables honoured; sign-in in `gemini-home` |
 | Journal `actor` / `session` | `claude-code` (`CLAUDECODE`, hook protocol) / payload `session_id`, `CLAUDE_CODE_SESSION_ID` | `codex` (`apply_patch`, `CODEX_THREAD_ID`) / payload `session_id`, `CODEX_THREAD_ID` | `unknown` unless `AGENT`/`AI_AGENT` is set | `cursor` (`beforeShellExecution`, `CURSOR_AGENT`) / payload `conversation_id` | `AI_AGENT` when set, else `unknown` | `gemini-cli` (`BeforeTool`, `GEMINI_CLI`) / payload `session_id` |
 
 ## Notes per harness
@@ -84,6 +85,17 @@ The event journal (`docs/harness/events.md`, ADR-0015) names the agent behind a 
 hook protocol, then from the `AGENT` / `AI_AGENT` convention, then from each harness's own
 environment markers, as agent-detection libraries list them. A harness that sets none is recorded
 as `unknown`, never as a human.
+
+The sandbox (ADR-0019) reaches the network only through an HTTPS proxy, so a harness works inside
+it only if its CLI honours `HTTPS_PROXY`. Claude Code documents it, with its network requirements:
+the allowlist takes the hosts those requirements mark as needed for inference and sign-in, and
+`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` drops the optional telemetry hosts. Codex's HTTP clients
+and Gemini CLI read the standard proxy variables too. Their hosts come from each vendor's
+documentation: `api.openai.com`, `auth.openai.com` and `chatgpt.com` for Codex with ChatGPT sign-in;
+the Gemini API, Code Assist (`cloudcode-pa.googleapis.com`) and Google's token endpoint for Gemini
+CLI. The integration test starts each CLI and checks that the proxy opens a tunnel to each of these
+hosts; a sign-in and a model answer need your account, so check them once by hand after
+`devcontainer up`, and add a host to the allowlist if one is missing.
 
 Mutation testing (TypeScript profile) has no harness-specific part: the agent runs the `mutate`
 command of `harness.config.json` like any other command, and the guard and CI do the rest.

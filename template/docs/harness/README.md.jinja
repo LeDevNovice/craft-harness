@@ -106,6 +106,29 @@ agent to apply skill `run-lanes`: one worktree and one fresh agent per lane, mer
 by `scripts/harness/lanes.mjs finish`, which re-runs every gate on the merged result. Most software
 work is not parallel; keep the plan sequential unless the lines touch disjoint parts of the code.
 
+## Sandbox
+{% if sandbox == 'devcontainer' %}
+Let an agent run without you only inside its sandbox, `.devcontainer/` (`security.md` › Sandbox):
+the agent reaches its model, sign-in and the package registry, nothing else, and cannot change the
+harness. Start it with the Dev Containers CLI, then check it:
+
+```sh
+GIT_AUTHOR_NAME="…" GIT_AUTHOR_EMAIL="…" devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . node scripts/harness/sandbox-check.mjs
+```
+
+- **Owned files are edited on the host.** Inside, they are read-only, whatever the gates say. Push
+  from the host too: no credential enters the sandbox.
+- **Windows.** Keep the project in the WSL2 file system (`~/…`, not `/mnt/c/…`), and run the CLI
+  from WSL. With Docker Desktop, turn on its WSL integration for your distribution; with Docker
+  Engine installed in WSL itself, nothing more is needed. Both give the internal network and the
+  read-only mounts the check expects.
+- **macOS and Linux.** Docker Desktop, OrbStack, Colima or Docker Engine ≥ 26 with Compose.
+{% else %}
+This project generated no sandbox (`sandbox: none`). Before an agent runs without you, give it one
+that passes `node scripts/harness/sandbox-check.mjs` from inside (`security.md` › Sandbox): Docker
+Sandboxes, a VM, or the template's dev container (`uvx copier update --data sandbox=devcontainer`).
+{% endif %}
 ## Harnesses
 
 | Harness | Reads | Enforcement before the commit |

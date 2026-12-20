@@ -49,6 +49,14 @@ harnesses:
     Gemini CLI: gemini-cli
   default: [claude-code, codex]
 
+sandbox:
+  type: str
+  help: Where unattended agents run (docs/harness/security.md › Sandbox)
+  choices:
+    "Dev container: agent on a network with no route out, behind an allowlisting proxy, harness files read-only": devcontainer
+    "None: I provide my own sandbox (it must pass scripts/harness/sandbox-check.mjs)": none
+  default: devcontainer
+
 requirement_prefix:
   type: str
   help: Prefix of requirement ids (REQ → REQ-01)
@@ -80,6 +88,8 @@ _exclude:
   - "{% if profile != 'typescript' %}.dependency-cruiser.cjs{% endif %}"
   - "{% if profile != 'typescript' %}pnpm-workspace.yaml{% endif %}"
   - "{% if profile != 'typescript' %}stryker.config.mjs{% endif %}"
+  - "{% if sandbox != 'devcontainer' %}.devcontainer{% endif %}"
+  - "{% if sandbox != 'devcontainer' %}.vscode{% endif %}"
 
 _message_after_copy: |
   Project "{{ project_name }}" generated in {{ _copier_conf.dst_path }}.
@@ -91,4 +101,6 @@ _message_after_copy: |
     node scripts/harness/verify.mjs
     git add -A && HARNESS_HUMAN=1 git commit -m "chore: add the agent harness"
 
-  Then write docs/specs and docs/requirements.md, and adopt a plan (checkpoint A).
+  Then write docs/specs and docs/requirements.md, and adopt a plan (checkpoint A).{% if sandbox == 'devcontainer' %}
+  Agents that run without you go in the sandbox: devcontainer up --workspace-folder .
+  (docs/harness/security.md › Sandbox).{% endif %}

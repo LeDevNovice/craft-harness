@@ -62,6 +62,7 @@ milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line 
 | `agent-hook.mjs` | adapters (pre-tool-use) | edits and shell writes to owned paths and to the event journal; installing or running a package no manifest declares and the line in progress does not name; `--no-verify`, force push, history rewrites, `branch -D`, `clean -f`, hooks-path changes, `HARNESS_*` variables, project-specific forbidden commands |
 | `events.mjs` | the human, skill `audit-harness` | nothing: summarises the event journal by rule (refusals, overrides, lines, actors) |
 | `risk.mjs` | the agent before committing, skill `close-milestone` (review map), the human | nothing: prints the tier of the staged change or of a range, per commit with `--per-commit` |
+| `sandbox-check.mjs` | inside the environment an agent will run in alone; the unattended runner before it starts | an environment that is not a sandbox (ADR-0019): root, direct egress, external DNS, a proxy that ignores the allowlist, writable harness files or `.git/hooks`/`.git/config`, credentials in reach, a `HARNESS_*` variable |
 | `verify.mjs` | before every commit (agent), pre-push and CI (`--ci`) | the plan (without the comparison with HEAD), the requirements, the staged guard and the project check; with `--ci`, the harness self-tests instead of the guard |
 
 Human variables: `HARNESS_HUMAN=1` (owned files, trailer-less commits), `HARNESS_PLAN_EDIT=1`
@@ -108,3 +109,4 @@ is a structural plan edit when both parents changed the plan's structure.
 | `events.enabled` | Record gate refusals and human overrides in the local event journal (default `true`) |
 | `dependencies.manifests` | Manifests the dependency gate reads, in `package.json` format (default `package.json`, `**/package.json`) |
 | `review.zones`, `.lowPaths`, `.maxChangedLines`, `.ignoreForSize` | Risk tiers (ADR-0018): zone paths and size make a change `high` (the human applies it); `lowPaths` only makes it `low` |
+| `sandbox.readOnly`, `.allowlist`, `.deniedHost` | The sandbox contract (ADR-0019): paths that must not be writable inside it, the allowlist whose first host must pass the proxy, the host it must refuse |

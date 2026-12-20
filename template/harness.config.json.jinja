@@ -46,6 +46,8 @@
     ".gemini/**",
     ".githooks/**",
     ".github/**",
+    ".devcontainer/**",
+    ".vscode/**",
     "scripts/harness/**",
     "docs/specs/**",
     "docs/requirements.md",
@@ -127,5 +129,22 @@
   },
   "events": {
     "enabled": true
+  },
+  "sandbox": {
+    "readOnly": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "harness.config.json",
+      ".agents",
+      ".claude",
+      ".codex",
+      ".gemini",
+      ".githooks",
+      ".vscode",
+      ".devcontainer",
+      "scripts/harness"
+    ],
+    "allowlist": {% if sandbox == 'devcontainer' %}".devcontainer/allowlist.txt"{% else %}null{% endif %},
+    "deniedHost": "example.com"
   }
 }
