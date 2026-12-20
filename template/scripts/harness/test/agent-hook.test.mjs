@@ -57,6 +57,21 @@ describe("agent hook — Claude Code payloads", () => {
     }
   });
 
+  it("refuses starting the unattended runner: a session must not start more sessions", () => {
+    for (const command of [
+      "node scripts/harness/run.mjs",
+      "node scripts/harness/run.mjs --max-lines 50",
+      "cd scripts/harness && node run.mjs",
+      'sh -c "node ./scripts/harness/run.mjs"',
+    ]) {
+      const r = bash(command);
+      assert.equal(r.code, 2, command);
+      assert.match(r.out, /unattended runner/);
+    }
+    for (const command of ["pnpm run test", "node scripts/prerun.mjs", "node scripts/harness/risk.mjs"])
+      assert.equal(bash(command).code, 0, command);
+  });
+
   it("refuses shell writes to human-owned files but not reads or output redirections elsewhere", () => {
     assert.equal(bash("echo x > docs/specs/product.md").code, 2);
     assert.equal(bash("sed -i 's/a/b/' AGENTS.md").code, 2);

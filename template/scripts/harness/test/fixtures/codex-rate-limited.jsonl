@@ -1,0 +1,4 @@
+{"type": "thread.started", "thread_id": "0199-codex"}
+{"type": "turn.started"}
+{"type": "error", "message": "You've hit your usage limit. Try again in 3 days."}
+{"type": "turn.failed", "error": {"message": "You've hit your usage limit. Try again in 3 days."}}

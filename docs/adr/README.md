@@ -23,3 +23,4 @@ Decisions about the template itself (generated projects get their own `docs/adr/
 | [0017](0017-mutation-testing-on-domain-code.md) | Mutation testing on domain code, with a human-owned floor | Accepted |
 | [0018](0018-risk-tiered-human-review.md) | Risk-tiered human review: the human applies high-risk changes | Accepted |
 | [0019](0019-sandbox-contract-checked-by-script.md) | The sandbox is a contract checked by script, the dev container one implementation | Accepted |
+| [0020](0020-unattended-runs-judged-by-a-supervisor.md) | Unattended runs: a supervisor judges each session, still no Stop hook | Accepted (answers 0009's revisit) |

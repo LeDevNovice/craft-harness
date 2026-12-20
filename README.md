@@ -41,8 +41,8 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .claude/  .codex/  .gemini/  harness adapters: session-start status, pre-tool-use refusals, reviewer subagent
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
-                           agent-hook · lanes · review-prompt · risk · events · sandbox-check · install
-                           (Node ≥ 22, no dependencies, 96 self-tests)
+                           agent-hook · lanes · review-prompt · risk · events · sandbox-check · run ·
+                           install  (Node ≥ 22, no dependencies, 126 self-tests)
 .devcontainer/             the agent's sandbox: internal network, allowlisting proxy, read-only
                            harness files, no credentials (sandbox: devcontainer, the default)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
@@ -75,6 +75,9 @@ JVM and .NET are preconfigured).
             every refusal and human override → local journal (.git) → events.mjs → audit-harness
                                               │
  human ───► applies high-risk changes (risk.mjs); decides at checkpoints (evidence pack + questions)
+
+ unattended: run.mjs (host) ─► one fresh session per line in the sandbox ─► judged from git + plan
+             ─► stops at a checkpoint, a blocked, failed or high-risk line, the cap or the weekly reserve
 ```
 
 Parallel mode: lines with `dependsOn` and disjoint `touches` run in separate git worktrees, one
@@ -116,7 +119,9 @@ sessions with:
 > Stop and report if a stop condition of AGENTS.md occurs.
 
 Before an agent works without you, start it in its sandbox (`devcontainer up --workspace-folder .`)
-and check it: `node scripts/harness/sandbox-check.mjs` passes only inside a real sandbox.
+and check it: `node scripts/harness/sandbox-check.mjs` passes only inside a real sandbox. Then
+`node scripts/harness/run.mjs` runs the next lines unattended, three at most by default, on a branch
+of its own (`--dry-run` first).
 
 The generated `docs/harness/README.md` is the full guide. Later, `uvx copier update` brings
 template improvements into your project with a three-way merge.

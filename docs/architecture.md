@@ -63,6 +63,8 @@ milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line 
 | `events.mjs` | the human, skill `audit-harness` | nothing: summarises the event journal by rule (refusals, overrides, lines, actors) |
 | `risk.mjs` | the agent before committing, skill `close-milestone` (review map), the human | nothing: prints the tier of the staged change or of a range, per commit with `--per-commit` |
 | `sandbox-check.mjs` | inside the environment an agent will run in alone; the unattended runner before it starts | an environment that is not a sandbox (ADR-0019): root, direct egress, external DNS, a proxy that ignores the allowlist, writable harness files or `.git/hooks`/`.git/config`, credentials in reach, a `HARNESS_*` variable |
+| `run.mjs` | the human, on the host (cron for a night run); never an agent (`hook.runner`) | starting unless the sandbox, the hooks, `verify` and the tree are ready; then judges each session from git and the plan (`done`, `blocked`, `staged-high-risk`, `quota`, `failed`) and ends the run on anything but `done` (ADR-0020) |
+| `watchdog.mjs`, `runner-adapters.mjs` | `run.mjs`, inside the sandbox / on the host | nothing: the session's time limit; each harness's headless command and stream parser |
 | `verify.mjs` | before every commit (agent), pre-push and CI (`--ci`) | the plan (without the comparison with HEAD), the requirements, the staged guard and the project check; with `--ci`, the harness self-tests instead of the guard |
 
 Human variables: `HARNESS_HUMAN=1` (owned files, trailer-less commits), `HARNESS_PLAN_EDIT=1`
@@ -109,4 +111,8 @@ is a structural plan edit when both parents changed the plan's structure.
 | `events.enabled` | Record gate refusals and human overrides in the local event journal (default `true`) |
 | `dependencies.manifests` | Manifests the dependency gate reads, in `package.json` format (default `package.json`, `**/package.json`) |
 | `review.zones`, `.lowPaths`, `.maxChangedLines`, `.ignoreForSize` | Risk tiers (ADR-0018): zone paths and size make a change `high` (the human applies it); `lowPaths` only makes it `low` |
+| `runner.harness`, `.command`, `.parser` | The harness the runner starts (`claude-code`, `codex`, `gemini-cli`), or a command of your own with the prompt appended and the parser to read its output |
+| `runner.exec` | The prefix that runs a command in the sandbox (`devcontainer exec --workspace-folder .`) |
+| `runner.maxLines`, `.sessionMinutes`, `.maxTurns`, `.weeklyReserve` | The caps (ADR-0020): lines per run (required), minutes and turns per session, share of the plan's week kept for you |
+| `runner.branchPrefix`, `.prepare`, `.mutatePaths` | The run's branch; the install before the re-check on a clean checkout; the paths that make the runner re-run mutation testing |
 | `sandbox.readOnly`, `.allowlist`, `.deniedHost` | The sandbox contract (ADR-0019): paths that must not be writable inside it, the allowlist whose first host must pass the proxy, the host it must refuse |

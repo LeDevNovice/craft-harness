@@ -17,3 +17,7 @@ A careless session can end on red; the next session's start (`status.mjs`) makes
 
 ## Revisit if
 Unattended runs need a completion guarantee: add a Stop hook that blocks only when the tree is dirty and no blocked line explains it.
+
+Revisited by ADR-0020: unattended runs get their guarantee from a supervisor outside the session,
+which judges each one from git and the plan and ends the run on anything but a finished line. Still
+no Stop hook.

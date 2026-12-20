@@ -341,3 +341,29 @@ Sources: [Thoughtworks Radar, *Agent sandboxing*](https://www.thoughtworks.com/r
 [Docker Engine 26.0 release notes](https://docs.docker.com/engine/release-notes/26.0/) ·
 [Docker Sandboxes](https://www.docker.com/products/docker-sandboxes/) ·
 [CSA, Mini Shai-Hulud](https://labs.cloudsecurityalliance.org/research/csa-research-note-mini-shai-hulud-ai-toolchain-supply-chain/)
+
+## 18. Unattended runs: the supervisor decides, not the agent
+
+**Finding.** Thoughtworks Radar Vol. 35 puts *unattended overnight agentic builds* in Trial, for
+teams with sandboxed execution, work specified up front and feedback sensors the agent can correct
+itself against. A night's output can be too large to review line by line, so teams validate it with
+a harness they have tested. Anthropic's *Effective harnesses for long-running agents* has each
+session read git and a progress file, take one feature, commit, and hand over in files, with a JSON
+feature list the agent may only mark as passing. The "Ralph" loop feeds the same prompt until the
+agent prints a completion promise; Anthropic's plugin for it relies on `--max-iterations`, because
+the promise is an exact string. With a Claude plan, headless sessions draw on the plan's limits,
+shared with the human; Claude Code's stream carries the plan's 5-hour and 7-day utilization, and a
+team that dropped it lost 46 hours of access, for the human as well as the bot.
+
+**Consequence.** `run.mjs` runs on the host and starts one fresh session per line in the sandbox,
+with the template's own loop. It judges each session from git and the plan, re-runs the checks on a
+clean checkout of the commit, and ends the run on anything but a cleanly finished line. The line cap
+is required; a weekly reserve keeps part of the plan for the human; nothing waits for a reset
+(ADR-0020).
+
+Sources: [Thoughtworks Radar, *Unattended overnight agentic builds*](https://www.thoughtworks.com/radar/techniques/unattended-overnight-agentic-builds) ·
+[Anthropic, *Effective harnesses for long-running agents*](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) ·
+[Claude Code, *Run Claude Code programmatically*](https://code.claude.com/docs/en/headless) ·
+[Anthropic support, Agent SDK with a Claude plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan) ·
+[*The gauge was already in the stream*](https://rehobothbuilds.com/claude-code-usage-limit-rate-limit-event) ·
+[Ralph loop plugin](https://claude.com/plugins/ralph-loop)

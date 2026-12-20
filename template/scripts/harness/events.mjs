@@ -1,5 +1,6 @@
 // Summary of the event journal: gate refusals and human overrides, per rule (docs/harness/events.md).
-//   node scripts/harness/events.mjs [--since <YYYY-MM-DD>] [--json]
+//   node scripts/harness/events.mjs [--since <YYYY-MM-DD>] [--runs] [--json]
+// --runs: the unattended runs instead (run.mjs, ADR-0020): one line per session, its outcome and usage.
 // Read by the human and by skill audit-harness, never by the implementing agent: it measures the
 // harness, not the agent.
 import { existsSync, readFileSync } from "node:fs";
@@ -7,10 +8,11 @@ import { config, fail, journalPath } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const json = args.includes("--json");
+const showRuns = args.includes("--runs");
 const sinceIndex = args.indexOf("--since");
 const since = sinceIndex >= 0 ? args[sinceIndex + 1] : null;
 if (sinceIndex >= 0 && !/^\d{4}-\d{2}-\d{2}/.test(since ?? ""))
-  fail("usage", ["node scripts/harness/events.mjs [--since <YYYY-MM-DD>] [--json]"]);
+  fail("usage", ["node scripts/harness/events.mjs [--since <YYYY-MM-DD>] [--runs] [--json]"]);
 
 const path = journalPath();
 if (!path) fail("not a git repository", ["the journal lives in the git directory"]);
@@ -18,15 +20,61 @@ const raw = existsSync(path) ? readFileSync(path, "utf8") : "";
 
 let unreadable = 0;
 const events = [];
+const runnerEvents = [];
 for (const text of raw.split("\n")) {
   if (!text.trim()) continue;
   try {
     const event = JSON.parse(text);
-    if (typeof event.ts !== "string" || !Array.isArray(event.problems)) throw new Error("not an event");
+    if (typeof event.ts !== "string") throw new Error("not an event");
+    if (event.event === "session" || event.event === "run") {
+      if (!since || event.ts >= since) runnerEvents.push(event);
+      continue;
+    }
+    if (!Array.isArray(event.problems)) throw new Error("not an event");
     if (!since || event.ts >= since) events.push(event);
   } catch {
     unreadable++;
   }
+}
+
+if (showRuns) {
+  const runs = new Map();
+  for (const e of runnerEvents) {
+    const run = runs.get(e.run) ?? { run: e.run, sessions: [], end: null };
+    if (e.event === "session") run.sessions.push(e);
+    else run.end = e;
+    runs.set(e.run, run);
+  }
+  if (json) {
+    console.log(JSON.stringify({ journal: path, runs: [...runs.values()] }, null, 2));
+    process.exit(0);
+  }
+  if (!runs.size) console.log("no unattended run recorded yet");
+  for (const { run, sessions, end } of runs.values()) {
+    console.log(
+      `run ${run}${end ? ` · ${end.branch} · ${end.done ?? "?"}/${end.lines} done · stopped: ${end.stop}` : " · (no end recorded)"}`,
+    );
+    for (const s of sessions) {
+      const tokens = s.tokens
+        ? `${s.tokens.input + (s.tokens.cacheRead ?? 0)} in / ${s.tokens.output} out`
+        : "tokens unknown";
+      const figures = [
+        `${Math.round((s.durationMs ?? 0) / 60000)} min`,
+        s.turns !== null && s.turns !== undefined ? `${s.turns} turns` : null,
+        tokens,
+        typeof s.costUsdEstimate === "number" ? `≈ $${s.costUsdEstimate.toFixed(2)}` : null,
+        s.tier ? `risk ${s.tier}` : null,
+        typeof s.mutationScore === "number" ? `mutation ${s.mutationScore}` : null,
+        s.quota?.sevenDay !== undefined && s.quota?.sevenDay !== null
+          ? `7-day ${Math.round(s.quota.sevenDay * 100)}%`
+          : null,
+      ].filter(Boolean);
+      console.log(
+        `  ${s.line} ${s.outcome}${s.reasons?.length ? ` (${s.reasons.join(", ")})` : ""} — ${figures.join(" · ")}`,
+      );
+    }
+  }
+  process.exit(0);
 }
 
 const rules = new Map();

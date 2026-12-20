@@ -46,6 +46,19 @@ const DEFAULTS = {
     allowlist: ".devcontainer/allowlist.txt",
     deniedHost: "example.com",
   },
+  runner: {
+    harness: null,
+    command: null,
+    parser: null,
+    exec: ["devcontainer", "exec", "--workspace-folder", "."],
+    maxLines: 3,
+    sessionMinutes: 90,
+    maxTurns: 300,
+    weeklyReserve: 0.3,
+    branchPrefix: "run/",
+    prepare: null,
+    mutatePaths: [],
+  },
 };
 
 /** Repository root (works inside linked worktrees too). */
@@ -70,6 +83,7 @@ export function config() {
     dependencies: { ...DEFAULTS.dependencies, ...raw.dependencies },
     review: { ...DEFAULTS.review, ...raw.review },
     sandbox: { ...DEFAULTS.sandbox, ...raw.sandbox },
+    runner: { ...DEFAULTS.runner, ...raw.runner },
   };
   return cached;
 }
@@ -446,11 +460,27 @@ export function record({ event, gate, problems, line, actor, session, via }) {
       entry.dropped++;
       text = JSON.stringify(entry);
     }
-    mkdirSync(dirname(path), { recursive: true });
-    appendFileSync(path, `${text}\n`);
+    appendLine(path, text);
   } catch {
     // Fail-open, silently: a gate's output is the same with or without the journal.
   }
+}
+
+/** Appends a runner event (`session`, `run`) to the journal. Fail-open, like record(). */
+export function appendEvent(fields) {
+  try {
+    if (config().events.enabled === false) return;
+    const path = journalPath();
+    if (!path) return;
+    appendLine(path, JSON.stringify({ v: 1, ts: new Date().toISOString(), ...fields }));
+  } catch {
+    // The journal never changes what the runner does.
+  }
+}
+
+function appendLine(path, text) {
+  mkdirSync(dirname(path), { recursive: true });
+  appendFileSync(path, `${text}\n`);
 }
 
 /** Plan line being worked on: the lane's, the one whose status this change moves, or the one in progress. */

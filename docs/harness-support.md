@@ -39,6 +39,7 @@ commit), and a reviewer subagent. They are generated for the harnesses chosen at
 | Parallel lanes | `lanes.mjs` (or native worktrees) | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` | `lanes.mjs` |
 | Authority | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI | git hooks + CI |
 | In the dev container (`sandbox: devcontainer`) | CLI installed; proxy variables honoured (documented); sign-in in volume `claude-config` | CLI installed; proxy variables honoured by its HTTP clients; sign-in in `codex-home` | not installed: add it to the Dockerfile | not installed: add `cursor-agent` to the Dockerfile | cloud agent: runs on GitHub, with GitHub's own firewall; CLI not installed | CLI installed; proxy variables honoured; sign-in in `gemini-home` |
+| Unattended runner (`run.mjs`) | `claude -p --output-format stream-json --verbose --permission-mode bypassPermissions --permission-prompts none --max-turns N`; usage, cost estimate, 7-day gauge, usage limit | `codex exec --json --sandbox danger-full-access --skip-git-repo-check --dangerously-bypass-hook-trust`; tokens, usage limit | — (`runner.command` for your own) | — | — (the cloud agent has its own runner) | `gemini -p --approval-mode yolo --output-format stream-json --skip-trust`; tokens, quota error, exit 53 = turn limit |
 | Journal `actor` / `session` | `claude-code` (`CLAUDECODE`, hook protocol) / payload `session_id`, `CLAUDE_CODE_SESSION_ID` | `codex` (`apply_patch`, `CODEX_THREAD_ID`) / payload `session_id`, `CODEX_THREAD_ID` | `unknown` unless `AGENT`/`AI_AGENT` is set | `cursor` (`beforeShellExecution`, `CURSOR_AGENT`) / payload `conversation_id` | `AI_AGENT` when set, else `unknown` | `gemini-cli` (`BeforeTool`, `GEMINI_CLI`) / payload `session_id` |
 
 ## Notes per harness
@@ -96,6 +97,23 @@ the Gemini API, Code Assist (`cloudcode-pa.googleapis.com`) and Google's token e
 CLI. The integration test starts each CLI and checks that the proxy opens a tunnel to each of these
 hosts; a sign-in and a model answer need your account, so check them once by hand after
 `devcontainer up`, and add a host to the allowlist if one is missing.
+
+The unattended runner (ADR-0020) starts each harness headless inside the sandbox and reads back
+only usage, the session id and whether the session ended on a usage limit, never message text.
+Claude Code: its CLI reserves bypass mode for sandboxes without open internet access, which the dev
+container is; the project's `PreToolUse` hook still refuses before permissions apply, and
+`--permission-prompts none` denies anything that would wait for a person. Not `--bare`, which skips
+the project's hooks and the plan sign-in. Its `rate_limit_event` carries the plan's 5-hour and
+7-day utilization in `rate_limit_info.unifiedWindows`, not yet in the SDK's declared types: the
+runner uses it when present and recent, and ignores it otherwise. A rate-limit error keeps the
+result's `subtype: "success"`, with `is_error`. Codex: `danger-full-access` because the container is
+the sandbox; `--dangerously-bypass-hook-trust` because the project hooks are human-owned and
+read-only there, and nobody is present to run `/hooks`. Gemini CLI: `--skip-trust`, without which an
+untrusted folder silently falls back to the default approval mode. The integration test
+(`scripts/test-sandbox.mjs`) runs two lines through `devcontainer exec` with a scripted agent, then
+starts each real CLI signed out and checks that the runner judges the session failed with the
+harness's own reason. A signed-in check, two `done` lines and a stop at the cap, is yours to run
+once per harness with a plan of three trivial lines.
 
 Mutation testing (TypeScript profile) has no harness-specific part: the agent runs the `mutate`
 command of `harness.config.json` like any other command, and the guard and CI do the rest.

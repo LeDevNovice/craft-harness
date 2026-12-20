@@ -4,6 +4,28 @@ Versions are git tags; `copier update` moves a project between them.
 
 ## Unreleased
 
+### Unattended runs
+
+- `scripts/harness/run.mjs` runs plan lines without you (ADR-0020, #30): one line per fresh session
+  inside the sandbox, through `runner.exec` (`devcontainer exec`), on a branch of its own
+  (`run/<date>`), never pushing. It refuses to start (exit 2) unless the sandbox check passes, the
+  hooks are active and `verify.mjs` is green in the sandbox, the tree is clean, no line is in
+  progress or blocked, and no `HARNESS_*` variable or agent session is detected. It judges each
+  session from git and the plan, never its messages: `done` (committed with the line's trailer and
+  progress note, tree clean, project check and, for changed domain code, mutation testing green on a
+  clean checkout of the commit), `blocked`, `staged-high-risk`, `quota` or `failed`; anything but
+  `done` ends the run. Caps in `harness.config.json` › `runner`: `maxLines` (3, required),
+  `sessionMinutes` (90, enforced by `watchdog.mjs` inside the sandbox), `maxTurns` (300, Claude Code)
+  and `weeklyReserve` (0.3 of the plan's week kept for you, read from Claude Code's
+  `rate_limit_event`; ignored when missing or stale). A usage limit ends the run. Adapters for
+  Claude Code, Codex and Gemini CLI; `runner.command` for your own. `--dry-run` shows the
+  preconditions, the lines and the stop.
+- The journal records a `session` event per line (outcome, reasons, duration, turns, tokens, cost
+  estimate, 7-day usage, risk tier, mutation score, session id) and a `run` event per run, never
+  prompt or output text. `events.mjs --runs` shows them.
+- The agent hook refuses starting the runner from a session (`hook.runner`).
+- ADR-0009's revisit condition is answered: still no Stop hook.
+
 ### Sandbox
 
 - Agents get a sandbox to run in alone (ADR-0019, #29). `scripts/harness/sandbox-check.mjs` defines
@@ -75,6 +97,8 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Upgrading
 
+- `uvx copier update` adds `"runner"` to `harness.config.json` (commit with `HARNESS_HUMAN=1`). Try
+  `node scripts/harness/run.mjs --dry-run` before a first run.
 - `uvx copier update` asks the new `sandbox` question; the default adds `.devcontainer/` and
   `.vscode/extensions.json`, `"sandbox"` to `harness.config.json`, and `.devcontainer/**` and
   `.vscode/**` to `ownedPaths` and CODEOWNERS. Commit the update with `HARNESS_HUMAN=1`. If you
