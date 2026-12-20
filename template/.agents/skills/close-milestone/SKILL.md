@@ -6,10 +6,13 @@ description: Prepare the evidence pack for a human checkpoint at the end of a mi
 # Close a milestone
 
 1. Run everything: `node scripts/harness/verify.mjs`, the slower suites the project defines
-   (integration, end-to-end, build budgets, mutation testing when domain code changed).
+   (integration, end-to-end, build budgets), and the `mutate` command with `--force` when domain
+   code changed: a full run, since incremental mode misses changes to test builders, dependencies
+   and configuration.
 2. Write `docs/plan/checkpoints/<gate>.md`:
    - what the milestone delivered (plan ids and one line each);
-   - evidence: command outputs, screenshot paths, measurements against budgets;
+   - evidence: command outputs, screenshot paths, measurements against budgets, the mutation score
+     per file and the survivors left, with their recorded reasons;
    - decisions taken during the milestone (`git log --grep "Decision:" <start>..HEAD`);
    - open risks and follow-ups collected from `docs/plan/progress/*.md`.
 3. Have a fresh-context reviewer run skill `review-change` on the whole milestone

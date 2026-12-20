@@ -79,6 +79,7 @@ _exclude:
   - "{% if profile != 'typescript' %}.prettier*{% endif %}"
   - "{% if profile != 'typescript' %}.dependency-cruiser.cjs{% endif %}"
   - "{% if profile != 'typescript' %}pnpm-workspace.yaml{% endif %}"
+  - "{% if profile != 'typescript' %}stryker.config.mjs{% endif %}"
 
 _message_after_copy: |
   Project "{{ project_name }}" generated in {{ _copier_conf.dst_path }}.

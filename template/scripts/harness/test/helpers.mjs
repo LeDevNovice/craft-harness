@@ -18,6 +18,7 @@ export const baseConfig = {
     filePattern: "\\.test\\.ts$",
     titlePattern: "\\b(?:describe|it|test)\\(\\s*([\"'`])(.*?)\\1",
     skipPatterns: ["\\b(describe|it|test)\\.(only|skip)\\b"],
+    suppressPatterns: ["Stryker\\s+disable"],
   },
   ownedPaths: [
     "AGENTS.md",

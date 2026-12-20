@@ -20,6 +20,9 @@ description: How to write tests for numbered requirements so they stay traceable
   that tests control. Never the system clock directly.
 - **No mocks of our own code**: in-memory implementations of ports, a real database in integration
   tests, recorded fixtures for third-party APIs.
-- **Mutation testing**, when the profile provides it, judges test strength on domain code: a
-  surviving mutant is a missing test, not a reason to lower the threshold.
+- **Mutation testing**, when the profile provides it (`commands.mutate`), judges test strength on
+  domain code: a surviving mutant is a missing test, not a reason to lower the threshold. Read the
+  survivor as a test goal: which input would tell the original from the mutant? Assert that
+  outcome, from the requirement. An equivalent mutant is reported; only the human disables it,
+  with its reason.
 - **A test that contradicts the requirement** is reported, never edited or worked around.

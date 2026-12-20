@@ -33,3 +33,29 @@ jobs:
 
       # Same gate as pre-push: harness self-tests, plan, requirements, project check.
       - run: node scripts/harness/verify.mjs --ci
+{%- if profile == 'typescript' %}
+
+  mutation:
+    # Test strength on domain code (stryker.config.mjs): fails under the human-owned `break` threshold.
+    # A full run while the domain is small; when it gets slow, restore reports/stryker-incremental.json
+    # with actions/cache and drop --force (docs/harness/README.md › Mutation testing).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pnpm and dependencies
+        run: |
+          # packageManager is input, not a command: install only a pinned pnpm (docs/harness/security.md).
+          pm="$(node -p "require('./package.json').packageManager")"
+          [[ "$pm" =~ ^pnpm@[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::packageManager must be pnpm@x.y.z, got '$pm'"; exit 1; }
+          npm install -g "$pm"
+          pnpm install --frozen-lockfile
+
+      - run: pnpm -s exec stryker run --force
+{%- endif %}

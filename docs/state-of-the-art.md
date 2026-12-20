@@ -179,7 +179,7 @@ Sources: [Copier — comparisons](https://copier.readthedocs.io/en/stable/compar
 | Architecture decision records (MADR) | Short, immutable, superseded rather than rewritten | `docs/adr/`, `decide` |
 | Ubiquitous language (DDD) | One term, one name in code | `CONTEXT.md` |
 | Fitness functions | Architecture rules checked by tools | dependency-cruiser in the TypeScript profile |
-| Mutation testing | Surviving mutants are missing tests | `test-requirements` |
+| Mutation testing | Surviving mutants are missing tests | `test-requirements`, `implement-line` §5, `close-milestone`, CI `mutation` job (TypeScript profile: Stryker on domain code, ADR-0017) |
 | Proportionality (YAGNI) | Build what the current line needs; write down what is absent and when to add it | `decide` §6, `absent.md` in plan proposals |
 | Spec-driven development | Specs before code; plans of small verifiable tasks | `docs/specs/`, `draft-specs`, `plan-from-spec`, `plan.json` |
 
@@ -261,3 +261,25 @@ Sources: [Socket, *Slopsquatting*](https://socket.dev/glossary/slopsquatting) ·
 [pnpm settings](https://pnpm.io/settings/dependency-resolution) ·
 [Russ Cox, *Our Software Dependency Problem*](https://research.swtch.com/deps) ·
 [OpenSSF, *Concise Guide for Evaluating Open Source Software*](https://best.openssf.org/Concise-Guide-for-Evaluating-Open-Source-Software)
+
+## 15. Mutation testing judges the tests agents write
+
+**Finding.** Thoughtworks Radar Vol. 35 moved mutation testing to Adopt. Its reason: generated
+tests make coverage easy to inflate with superficial assertions. Its advice: target specific
+packages, or run incremental checks on recently changed code. A 2026 study of LLM test generation
+reports suites with full coverage and a mutation score of 4%. Google runs mutation testing
+incrementally on the code under review, as a small number of surfaced mutants, and feedback-based
+suppression of unproductive mutants took reported usefulness from 20% to 80%. Meta uses mutants to
+steer LLM test generation, and its engineers accepted 73% of the resulting tests.
+
+**Consequence.** The TypeScript profile ships Stryker on domain code and the shared kernel, with a
+human-owned floor (`break: 80`) (ADR-0017). The agent turns survivors on the lines it changed into
+tests while it works. A full run at checkpoints and in CI catches what incremental runs miss. A
+comment that disables a mutant is the human's, with its reason (`guard.mutant-disabled`).
+
+Sources: [Thoughtworks Radar, *Mutation testing*](https://www.thoughtworks.com/radar/techniques/mutation-testing) ·
+[Wang, Xu, Briand, Liu, arXiv 2506.02954](https://arxiv.org/abs/2506.02954) ·
+[Petrović et al., *Practical Mutation Testing at Scale*](https://arxiv.org/abs/2102.11378) ·
+[Ivanković et al., *State of Mutation Testing at Google*](https://research.google/pubs/pub46584/) ·
+[Foster et al., *Mutation-Guided LLM-based Test Generation at Meta*](https://arxiv.org/abs/2501.12862) ·
+[StrykerJS, incremental mode](https://stryker-mutator.io/docs/stryker-js/incremental/)

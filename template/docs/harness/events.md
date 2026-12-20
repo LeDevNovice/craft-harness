@@ -43,7 +43,7 @@ The repository's first commit, which is the harness itself, records no override.
 
 | Gate | Rules |
 | --- | --- |
-| `guard` | `guard.owned-file`, `guard.test-file-deleted`, `guard.test-skipped`, `guard.requirement-tests-removed`, `guard.threshold-changed`, `guard.dependency-added`, `guard.dependency-source`, `guard.package-manager`, `guard.dependency-override` |
+| `guard` | `guard.owned-file`, `guard.test-file-deleted`, `guard.test-skipped`, `guard.requirement-tests-removed`, `guard.threshold-changed`, `guard.dependency-added`, `guard.dependency-source`, `guard.package-manager`, `guard.dependency-override`, `guard.mutant-disabled` |
 | `plan-check` | `plan.structure`, `plan.dependency`, `plan.parallel-overlap`, `plan.structural-edit`, `plan.provided`, `plan.human-gate` |
 | `requirements-check` | `requirements.undefined-id`, `requirements.untested-id` |
 | `commit-msg` | `commit.header`, `commit.merge-header`, `commit.trailer-missing`, `commit.trailer-unknown-line`, `commit.completes-several`, `commit.trailer-mismatch`, `commit.message-not-planned`, `commit.refactor-suffix`, `commit.must-complete` |

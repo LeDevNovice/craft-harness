@@ -85,6 +85,9 @@ hook protocol, then from the `AGENT` / `AI_AGENT` convention, then from each har
 environment markers, as agent-detection libraries list them. A harness that sets none is recorded
 as `unknown`, never as a human.
 
+Mutation testing (TypeScript profile) has no harness-specific part: the agent runs the `mutate`
+command of `harness.config.json` like any other command, and the guard and CI do the rest.
+
 ## Adding a harness
 
 1. Point it at `AGENTS.md` and `.agents/skills` (symlink if it needs another path).
