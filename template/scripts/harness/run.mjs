@@ -430,7 +430,12 @@ function lastLine({ stdout, stderr }) {
     .trim()
     .split("\n")
     .filter((l) => l.trim());
-  return (text.find((l) => l.includes("✖")) ?? text.at(-1) ?? "").trim().slice(0, 200);
+  const line =
+    text.find((l) => l.includes("✖")) ?? text.find((l) => /\bError\b/.test(l)) ?? text.at(-1) ?? "";
+  return line
+    .replace(/^\[[^\]]*\]\s*/, "")
+    .trim()
+    .slice(0, 200);
 }
 
 function mark(outcome) {
