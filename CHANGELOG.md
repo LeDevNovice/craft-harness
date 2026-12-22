@@ -2,7 +2,11 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
-## Unreleased
+## v0.4.0 — 2026-12-22
+
+Agents can work while you are away, and what they may do alone is enforced: a sandbox and an
+unattended runner, risk-tiered review, dependencies as human decisions, mutation testing on domain
+code, and a journal of what the gates refuse. Three bugs fixed (#21, #22, #27). 126 self-tests.
 
 ### Unattended runs
 
@@ -95,36 +99,32 @@ Versions are git tags; `copier update` moves a project between them.
   as pnpm 11+ ignores the `save-exact=true` of `.npmrc`, and `.npmrc` is gone (its other line,
   `engine-strict=false`, is pnpm's default) (#21).
 
-### Upgrading
+### Upgrading from v0.3.0
 
-- `uvx copier update` adds `"runner"` to `harness.config.json` (commit with `HARNESS_HUMAN=1`). Try
-  `node scripts/harness/run.mjs --dry-run` before a first run.
-- `uvx copier update` asks the new `sandbox` question; the default adds `.devcontainer/` and
-  `.vscode/extensions.json`, `"sandbox"` to `harness.config.json`, and `.devcontainer/**` and
-  `.vscode/**` to `ownedPaths` and CODEOWNERS. Commit the update with `HARNESS_HUMAN=1`. If you
-  already keep a `.vscode/` or `.devcontainer/` of your own, merge by hand: both become read-only for
-  the agent. Answer `none` to keep your own sandbox, which must then pass `sandbox-check.mjs`.
-- After `uvx copier update`, set `review.zones` in `harness.config.json` to your project's risky
-  paths; the defaults cover migrations, `auth/`, `security/` and infrastructure files. A dependency
-  the line names, and any change to a zone, now stops the agent with the change staged: you commit
-  it with `HARNESS_HUMAN=1`.
-- `uvx copier update` adds the Stryker devDependencies, `stryker.config.mjs` and the CI `mutation`
-  job (TypeScript profile): run `pnpm install`, then `pnpm mutate --force`. If the score of your
-  existing domain code is under 80, either write the missing tests first or lower `break` in
-  `stryker.config.mjs` (it is yours) and raise it as you go.
-- `uvx copier update` adds `minimumReleaseAge: 10080` and `trustPolicy` to `pnpm-workspace.yaml`
-  (TypeScript profile). A lockfile resolved under the old one-day default can hold versions younger
-  than a week: `pnpm install --frozen-lockfile`, and so CI, then fails with
-  `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`. Run `pnpm clean --lockfile && pnpm install` to resolve
-  again to versions at least a week old, check that `verify.mjs` is green, review the lockfile diff,
-  and commit it with the update. On a v0.3.0 project generated on 2026-12-18, 22 transitive entries
-  moved back (e.g. `@rolldown/binding-*` 1.5.1 → 1.4.0).
-- `uvx copier update` adds `"events": { "enabled": true }` to `harness.config.json` (a human-owned
-  file, so commit the update with `HARNESS_HUMAN=1`); the journal starts with the next refusal.
-- `uvx copier update` adds `saveExact: true` to `pnpm-workspace.yaml` and deletes `.npmrc`, even
-  when you added lines of your own to it (a private registry, an auth token reference). If you did,
-  restore it (`git checkout HEAD -- .npmrc`) and remove only the template's two lines. Then
-  `node scripts/harness/verify.mjs` and commit with `HARNESS_HUMAN=1`.
+1. `uvx copier update`, and answer the new `sandbox` question. The default adds `.devcontainer/` and
+   `.vscode/extensions.json`; both folders become read-only for the agent, so merge by hand if you
+   already keep your own. Answer `none` to keep your own sandbox, which must then pass
+   `sandbox-check.mjs`.
+2. If you had added lines to `.npmrc` (a private registry, an auth token reference), restore it: the
+   update deletes the file. `git checkout HEAD -- .npmrc`, then remove only the template's two lines
+   (`engine-strict=false`, `save-exact=true`).
+3. TypeScript profile: `pnpm clean --lockfile && pnpm install`, then review the lockfile diff. The
+   update adds the Stryker devDependencies and raises `minimumReleaseAge` from pnpm's one-day default
+   to a week. A plain `pnpm install` keeps the versions of the old lockfile and fails on any younger
+   than that (`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`), as CI would. On a v0.3.0 project generated
+   on 2026-12-18, 22 transitive entries moved back (e.g. `@rolldown/binding-*` 1.5.1 → 1.4.0).
+4. TypeScript profile: `pnpm mutate --force`. If your existing domain code scores under 80, either
+   write the missing tests first or lower `break` in `stryker.config.mjs` (it is yours) and raise it
+   as you go. CI has a new `mutation` job.
+5. Set `review.zones` in `harness.config.json` to your project's risky paths; the defaults cover
+   migrations, `auth/`, `security/` and infrastructure files. From now on a change to a zone, or a
+   dependency the line names, stops the agent with the change staged: you commit it with
+   `HARNESS_HUMAN=1`.
+6. `node scripts/harness/verify.mjs`, then commit the update with `HARNESS_HUMAN=1`. `plan.json` is
+   not touched, so `HARNESS_PLAN_EDIT=1` is not needed.
+
+The event journal starts with the next refusal. Before a first unattended run, start the sandbox and
+try `node scripts/harness/run.mjs --dry-run`.
 
 ## v0.3.0 — 2026-12-13
 
