@@ -37,8 +37,8 @@ jobs:
 
   mutation:
     # Test strength on domain code (stryker.config.mjs): fails under the human-owned `break` threshold.
-    # A full run while the domain is small; when it gets slow, restore reports/stryker-incremental.json
-    # with actions/cache and drop --force (docs/harness/README.md › Mutation testing).
+    # Always a full run: an incremental one can keep a score that is no longer true. When it gets slow,
+    # run the job less often (docs/harness/README.md › Mutation testing).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

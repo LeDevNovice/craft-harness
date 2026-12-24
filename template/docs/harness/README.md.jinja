@@ -83,9 +83,16 @@ shared kernel) and the floor (`thresholds.break`: 80) decide how strong the test
   with `HARNESS_ALLOW_TEST_CHANGE=1`. The guard refuses the comment from the agent
   (`guard.mutant-disabled`).
 - **CI** runs a full run (`--force`) in the `mutation` job and fails under the floor; so does skill
-  `close-milestone`. Incremental runs reuse `reports/stryker-incremental.json`, but miss changes to
-  test builders, dependencies and configuration. When full runs get slow, restore that file with
-  `actions/cache` in CI and drop `--force`.
+  `close-milestone`.
+- **Incremental runs are for iterating, not for evidence.** `pnpm mutate` reuses
+  `reports/stryker-incremental.json`: a mutant keeps its result as long as its own code and the test
+  that killed it are unchanged, even when the code around them, a test builder or a dependency
+  changed. The score can be too high, above the floor included. The score of a progress note comes
+  from `--force --mutate <changed files>`, which reruns those files only: other files' results may
+  still be old. When full runs get slow in CI, run the job less often rather than without `--force`.
+- **Timeouts count as kills.** A mutant that loops for ever is one; a test that is only slow proves
+  nothing. The report shows them in their own column, and the agent gives a reason for each. A test
+  that sets its own time limit escapes this: stopped by Vitest, its mutant still counts as killed.
 - **TypeScript 7**: Stryker 10.1 reads `tsconfig.json` with the TypeScript 6 compiler API, which
   TypeScript 7 no longer ships ([stryker-js#6111](https://github.com/stryker-mutator/stryker-js/issues/6111)).
   `tsconfigFile` names a missing file to skip that step. Stryker 10.2 reads it without the compiler

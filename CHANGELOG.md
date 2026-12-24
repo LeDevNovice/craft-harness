@@ -19,6 +19,17 @@ Versions are git tags; `copier update` moves a project between them.
   defined where it opens a list item, a heading or a table row. The prompt is refused when a cited id
   has no definition, instead of printing "(not found)".
 
+### TypeScript profile
+
+- The mutation score of a progress note comes from a run that reuses nothing (#47). Incremental runs
+  keep a mutant's result while its own code and the test that killed it are unchanged, even when the
+  code around them changed: a score could stay above the floor when the real one was below.
+  `implement-line` now takes it from `--force --mutate <changed files>`, which reruns those files only.
+- A slow test no longer counts as a kill. Under Stryker, `vitest.config.ts` turns off Vitest's 5 s
+  limit, so the mutant shows as a timeout. The skills ask for timeouts apart from kills, each with a
+  reason, and `reports/mutation/mutation.json` gives their location.
+- The guide and the CI job no longer suggest dropping `--force` when full runs get slow.
+
 ### Template
 
 - The self-tests also run on Windows in the template's CI. 135 self-tests.
@@ -28,6 +39,8 @@ Versions are git tags; `copier update` moves a project between them.
 - `uvx copier update` is enough. Check that CI runs on your repository: it is now the only place
   where the self-tests run on their own. To run them by hand:
   `node --test "scripts/harness/test/*.test.mjs"`.
+- TypeScript profile: after the update, run `pnpm -s exec stryker run --force` once. Some scores in
+  earlier progress notes may have been too high.
 
 ## v0.4.0 — 2026-12-22
 
