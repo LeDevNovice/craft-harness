@@ -132,6 +132,14 @@ function runVariant({ data }, dir) {
     writeFileSync(join(domain, "total.test.ts"), readFileSync(join(domain, "total.test.ts"), "utf8") + '\nit("refuses a negative total", () => {\n  expect(() => total([1, -3])).toThrow(RangeError);\n});\n\nit("accepts a total of zero", () => {\n  expect(total([2, -2])).toBe(0);\n});\n');
     must("pnpm", ["-s", "exec", "stryker", "run"], dir);
     console.log("  ✔ accepted: mutation score back over the floor once the missing tests exist");
+    // A slow test is not a kill (#47): a mutant that only exceeds the time limit is reported as a timeout.
+    writeFileSync(join(domain, "open.ts"), "export const isOpen = (): boolean => true;\n");
+    writeFileSync(join(domain, "open.test.ts"), 'import { expect, it } from "vitest";\n\nimport { isOpen } from "./open.ts";\n\nit("checks nothing, slowly", async () => {\n  await new Promise((resolve) => setTimeout(resolve, isOpen() ? 10 : 6000));\n  expect(true).toBe(true);\n});\n');
+    must("pnpm", ["-s", "exec", "stryker", "run", "--force", "--mutate", "src/modules/score/domain/open.ts"], dir);
+    const { files } = JSON.parse(readFileSync(join(dir, "reports/mutation/mutation.json"), "utf8"));
+    const statuses = files["src/modules/score/domain/open.ts"].mutants.map((m) => m.status);
+    if (!statuses.length || statuses.some((s) => s !== "Timeout")) throw new Error(`a slow test should time out, not kill: ${statuses.join(", ")}`);
+    console.log("  ✔ mutation testing: a slow test counts as a timeout, not as a kill");
     rmSync(join(dir, "src/modules"), { recursive: true });
     // A dependency the line does not name is refused at the tool call and at commit.
     const install = sh("node", ["scripts/harness/agent-hook.mjs"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "pnpm add left-pad" } }));

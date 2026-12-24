@@ -12,6 +12,8 @@ export default {
   // Not copied to Stryker's sandbox: tests do not need them, and `.claude/skills` is a symbolic link
   // to a directory, which the sandbox copy fails on (EISDIR).
   ignorePatterns: [".agents", ".claude", ".codex", ".gemini", ".github", "docs"],
+  // Fast while writing tests, not evidence: a mutant keeps its result as long as its own code and the
+  // test that killed it are unchanged, even when the code around them changed. --force reuses nothing.
   incremental: true,
   incrementalFile: "reports/stryker-incremental.json",
   // A new project has no domain code yet.
@@ -21,5 +23,6 @@ export default {
   // `extends` and `references` pointing outside the sandbox: this project has none. Remove this line
   // when upgrading to Stryker 10.2 or later.
   tsconfigFile: "stryker-no-tsconfig.json",
-  reporters: ["clear-text", "progress", "html"],
+  // reports/mutation/mutation.json gives the location of each timeout, which the console only counts.
+  reporters: ["clear-text", "progress", "html", "json"],
 };

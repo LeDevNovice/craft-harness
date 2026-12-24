@@ -1,7 +1,7 @@
 # ADR-0017 — Mutation testing on domain code, with a human-owned floor
 
 - **Status**: Accepted
-- **Date**: 2026-12-20
+- **Date**: 2026-12-20, updated 2026-12-24 (#47)
 
 ## Context
 The skills relied on mutation testing "when the profile provides it", and the TypeScript profile
@@ -18,8 +18,11 @@ kernel, with `thresholds.break: 80`.
   lines it changed. An equivalent mutant is a stop condition, and only the human disables it, with
   its reason. The guard refuses `// Stryker disable` from the agent (`guard.mutant-disabled`,
   `tests.suppressPatterns`).
-- `close-milestone` and the CI `mutation` job run a full run (`--force`): incremental mode misses
-  changes outside the mutated and test files.
+- `close-milestone` and the CI `mutation` job run a full run (`--force`), and a line records the score
+  of `--force --mutate <changed files>`. Incremental mode keeps a mutant's result while its own code
+  and the test that killed it are unchanged, so a change elsewhere, even in the same file, leaves a
+  score that is no longer true (reproduced: 87.5 % reported, 75 % real).
+- Vitest's time limit is off under Stryker: a slow test then shows as a timeout, not as a kill.
 - Stryker 10.1 needs `tsconfigFile` pointed at a missing file under TypeScript 7
   (stryker-js#6111, fixed in 10.2), and `ignorePatterns` for the agent folders, because its
   sandbox copy fails on the `.claude/skills` symbolic link.
@@ -31,7 +34,8 @@ kernel, with `thresholds.break: 80`.
 - The TypeScript checker plugin: incompatible with TypeScript 7, and only a speed-up.
 
 ## Consequences
-A line that changes domain logic costs a few seconds of mutation runs and, often, one or two more
+A line that changes domain logic costs seconds to minutes of mutation runs (on a project with 479
+mutants: 23 s and 81 s for one file, 4 min 35 s for all, on two cores) and, often, one or two more
 tests. The `break` floor is a human decision, raised as equivalent mutants get disabled with
 reasons. Survivor data makes the test-first experiment in `assumptions.md` runnable.
 

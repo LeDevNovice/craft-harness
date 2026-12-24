@@ -40,6 +40,12 @@ A dependency the line does not name is refused at install and at commit: report 
   `mutate` command of `harness.config.json`. A surviving mutant on a line you changed is a missing
   test: add it to the test list, red then green, and run it again. A survivor you believe no test
   can kill (equivalent) is a stop condition: report the mutant and why; only the human disables it.
+- The mutation score you record comes from a last run that reuses no earlier result, with nothing
+  else running. With Stryker: `--force --mutate <the domain files you changed, comma-separated>`, or
+  `--force` alone when the line changed a dependency, a shared test helper or the test configuration.
+- A timeout counts as a kill, but nobody checked anything. Report timeouts apart from kills, each
+  with its location (`reports/mutation/mutation.json`) and its reason. An endless loop is a real
+  kill. A slow test is not: split it into smaller tests and run again.
 - Paste the relevant output in your report. "Should work" is not evidence.
 
 ## 6. Review in a fresh context (behaviour changes)
@@ -54,7 +60,8 @@ categories 1–4; ignore taste and "might need". Re-review after a fix that chan
   ```
   # <id> · <done|blocked> · <YYYY-MM-DD>
   Done: what changed, in two to five lines.
-  Evidence: commands run and their key output (mutation score and any survivor left, when run).
+  Evidence: commands run and their key output (mutation score, command it comes from,
+  survivors and timeouts with their reasons, when run).
   Review: verdict and what was fixed.
   Decisions: the Decision lines, or "none".
   Follow-ups: what the human should know or do.
