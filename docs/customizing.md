@@ -34,7 +34,7 @@ All rules live in `harness.config.json` (reference: [architecture](architecture.
 
 Then run `node --test "scripts/harness/test/*.test.mjs"` — the self-tests use their own fixture
 configuration, so they keep proving the scripts; add a test when you change a script's behaviour. CI runs
-them on every push; the pre-push hook does not, because they are very slow on Windows.
+them on every push; the pre-push hook does not, because they can be very slow on Windows.
 
 ## Skills
 

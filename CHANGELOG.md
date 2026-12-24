@@ -11,7 +11,7 @@ Versions are git tags; `copier update` moves a project between them.
   file or to the event journal by absolute path was taken for a file outside the repository. Quoted
   paths that contain spaces are read whole in shell writes.
 - Pushing no longer runs the harness self-tests (#49): they start hundreds of processes, which took
-  hours on Windows and left `--no-verify` as the only way out. `pre-push` runs `verify.mjs --push`:
+  hours on one Windows machine (3 minutes on a Windows CI runner) and left `--no-verify` as the only way out. `pre-push` runs `verify.mjs --push`:
   plan, requirements, project check. CI still runs the self-tests, with `verify.mjs --ci`.
 
 ### Template

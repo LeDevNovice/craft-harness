@@ -1,7 +1,7 @@
 // Definition-of-done gate. Run before every commit and show its output; pre-push runs it with --push, CI with --ci.
 //   node scripts/harness/verify.mjs [--push | --ci]
 // The harness self-tests run with --ci only: the harness is human-owned, so an agent's commit cannot change
-// it, and they start hundreds of processes, which takes hours on Windows.
+// it, and they start hundreds of processes: minutes on a CI runner, hours on some Windows machines.
 import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";

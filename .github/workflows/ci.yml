@@ -33,7 +33,7 @@ jobs:
         run: node scripts/test-template.mjs
 
   windows:
-    # The runner's temporary directory is a short path (C:\Users\RUNNER~1\…): the case of #49.
+    # Paths, links and process starts differ there: #49 was only seen on Windows.
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
