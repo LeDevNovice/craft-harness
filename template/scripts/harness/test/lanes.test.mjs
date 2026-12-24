@@ -129,4 +129,88 @@ describe("status and review prompt", () => {
     assert.match(r.out, /\*\*REQ-01\*\* A rule\./);
     assert.match(r.out, /\+export const feature = 1;/);
   });
+
+  const REQUIREMENTS = `# Requirements (human-owned)
+
+<!-- Example, replace:
+- **REQ-01** A visitor can …
+-->
+
+## Loans
+
+- **REQ-01** If the member has a late book, then the library shall refuse the loan
+  with the reason that the late book comes back first.
+- **REQ-02** When a loan breaks more than one rule, the library shall give the first of
+  REQ-01, REQ-03; it comes before the
+REQ-05 rule.
+
+  - Given a closed account, the reason is REQ-03.
+
+- **REQ-03** A rule on one line.
+* a note that belongs to no requirement
+
+REQ-01 and REQ-02 hold on the page too.
+
+### REQ-04 — A rule under a heading
+
+Its first paragraph.
+
+Its second paragraph.
+
+### Another section
+
+| Id | Rule |
+| --- | --- |
+| **REQ-05** | A rule in a table |
+| REQ-06 | Another one, after REQ-05 |
+`;
+
+  /** The requirements section of the prompt for a line that cites the given ids. */
+  function promptFor(content, requirements = REQUIREMENTS) {
+    repo = makeRepo({ requirements, plan: planOf(line("M1.1", { status: "in_progress", content })) });
+    repo.write("src/feature.ts", "export const feature = 1;\n");
+    repo.git("add", "-A");
+    const r = repo.node("review-prompt.mjs");
+    return {
+      ...r,
+      cited: r.out.match(/# Requirements it cites.*\n\n([\s\S]*?)\n\n# Diff under review/)?.[1],
+    };
+  }
+
+  it("quotes a requirement written on several lines whole, and only the ones the line cites", () => {
+    assert.equal(
+      promptFor("implements REQ-01").cited,
+      "- **REQ-01** If the member has a late book, then the library shall refuse the loan\n" +
+        "  with the reason that the late book comes back first.",
+    );
+    repo.cleanup();
+    assert.equal(promptFor("implements REQ-03").cited, "- **REQ-03** A rule on one line.");
+  });
+
+  it("keeps the wrapped lines and the cases of a requirement that names other ones", () => {
+    assert.equal(
+      promptFor("implements REQ-02").cited,
+      "- **REQ-02** When a loan breaks more than one rule, the library shall give the first of\n" +
+        "  REQ-01, REQ-03; it comes before the\nREQ-05 rule.\n\n" +
+        "  - Given a closed account, the reason is REQ-03.",
+    );
+  });
+
+  it("reads requirements written as headings, in tables, and with Windows line endings", () => {
+    const { cited } = promptFor("implements REQ-04, REQ-05", REQUIREMENTS.replaceAll("\n", "\r\n"));
+    assert.equal(
+      cited,
+      "### REQ-04 — A rule under a heading\n\nIts first paragraph.\n\nIts second paragraph.\n" +
+        "| **REQ-05** | A rule in a table |",
+    );
+  });
+
+  it("refuses to build the prompt when a cited requirement is only mentioned, or missing", () => {
+    const requirements = "- **REQ-01** A rule that replaces REQ-02.\n";
+    const r = promptFor("implements REQ-01, REQ-02 and REQ-77", requirements);
+    assert.notEqual(r.code, 0);
+    assert.match(r.out, /REQ-02 is not defined in docs\/requirements\.md/);
+    assert.match(r.out, /REQ-77 is not defined/);
+    assert.doesNotMatch(r.out, /REQ-01 is not defined|# Diff under review/);
+  });
 });

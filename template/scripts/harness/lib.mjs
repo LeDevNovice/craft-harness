@@ -184,6 +184,49 @@ export function requirementIdsIn(text) {
   return [...new Set(String(text ?? "").match(re) ?? [])];
 }
 
+/**
+ * The text of each requirement, by the id it defines: Map(id → text). An id is defined where it opens a
+ * list item, a heading or a table row; elsewhere it is only mentioned. A list item keeps its wrapped and
+ * indented lines, a heading its section, as Markdown reads them.
+ */
+export function requirementDefinitions(markdown) {
+  const id = config().requirements.idPattern;
+  const opening = new RegExp(`^( *)(?:([-*+]|\\d+[.)]) +|(#{1,6}) +|\\| *)[*_\`[]*(${id})\\b`);
+  const rows = markdown
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .split(/\r?\n/)
+    .map((row) => row.trimEnd());
+  const indentOf = (row) => row.search(/\S/);
+  const definitions = new Map();
+  for (let i = 0; i < rows.length; i++) {
+    const match = opening.exec(rows[i]);
+    if (!match) continue;
+    const [, { length: indent }, item, heading, name] = match;
+    let end = i + 1;
+    if (item) end = itemEnd(i, indent);
+    else if (heading) while (end < rows.length && !closesSection(rows[end], heading.length)) end++;
+    const text = rows.slice(i, end).join("\n").trimEnd();
+    definitions.set(name, definitions.has(name) ? `${definitions.get(name)}\n${text}` : text);
+    i = end - 1;
+  }
+  return definitions;
+
+  function itemEnd(start, indent) {
+    for (let j = start + 1; j < rows.length; j++) {
+      const inside = indentOf(rows[j]) > indent;
+      if (rows[j] === "" || inside) continue;
+      const wraps = rows[j - 1] !== "" && !/^ *([-*+]|\d+[.)]|#{1,6}|\|)( |$)/.test(rows[j]);
+      if (!wraps) return j;
+    }
+    return rows.length;
+  }
+
+  function closesSection(row, level) {
+    const next = /^(#{1,6}) /.exec(row);
+    return (next && next[1].length <= level) || opening.test(row);
+  }
+}
+
 export function lineText(line) {
   return [line.message, line.content, line.verification, ...(line.requirements ?? [])].join(" ");
 }
