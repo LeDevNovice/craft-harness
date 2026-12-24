@@ -13,10 +13,15 @@ Versions are git tags; `copier update` moves a project between them.
 - Pushing no longer runs the harness self-tests (#49): they start hundreds of processes, which took
   hours on one Windows machine (3 minutes on a Windows CI runner) and left `--no-verify` as the only way out. `pre-push` runs `verify.mjs --push`:
   plan, requirements, project check. CI still runs the self-tests, with `verify.mjs --ci`.
+- The review prompt quotes each cited requirement whole (#50). `review-prompt.mjs` kept only the rows
+  that name an id: a rule wrapped over several lines lost its end, and rows of other requirements that
+  mention the id were added, so a reviewer could approve a change on half a rule. An id is now
+  defined where it opens a list item, a heading or a table row. The prompt is refused when a cited id
+  has no definition, instead of printing "(not found)".
 
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 131 self-tests.
+- The self-tests also run on Windows in the template's CI. 135 self-tests.
 
 ### Upgrading
 

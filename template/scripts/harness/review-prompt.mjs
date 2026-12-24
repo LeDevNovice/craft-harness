@@ -15,6 +15,7 @@ import {
   lines,
   readPlanWorkingTree,
   repoRoot,
+  requirementDefinitions,
   requirementIdsIn,
 } from "./lib.mjs";
 
@@ -36,14 +37,19 @@ const instructions = existsSync(skillPath)
   ? readFileSync(skillPath, "utf8").replace(/^---[\s\S]*?---\s*/, "")
   : "";
 
-const requirementsPath = join(root, config().requirements.file);
-const requirementsText = existsSync(requirementsPath)
-  ? readFileSync(requirementsPath, "utf8").split("\n")
-  : [];
-const cited = requirementIdsIn(lineText(line)).map(
-  (id) =>
-    requirementsText.filter((row) => requirementIdsIn(row).includes(id)).join("\n") || `${id}: (not found)`,
+// A reviewer given half a rule can approve a wrong change: quote each one whole, or refuse.
+const requirementsFile = config().requirements.file;
+const requirementsPath = join(root, requirementsFile);
+const definitions = requirementDefinitions(
+  existsSync(requirementsPath) ? readFileSync(requirementsPath, "utf8") : "",
 );
+const citedIds = requirementIdsIn(lineText(line));
+const undefinedIds = citedIds.filter((id) => !definitions.has(id));
+if (undefinedIds.length)
+  fail(`the requirements ${line.id} cites cannot be quoted`, [
+    ...undefinedIds.map((id) => `${id} is not defined in ${requirementsFile}`),
+    `a definition opens a list item ("- **${undefinedIds[0]}** …"), a heading or a table row with the id`,
+  ]);
 
 console.log(`${instructions}
 
@@ -53,9 +59,9 @@ console.log(`${instructions}
 - content: ${line.content}
 - verification: ${line.verification}
 
-# Requirements it cites (exact text)
+# Requirements it cites (exact text, from ${requirementsFile})
 
-${cited.join("\n") || "(none)"}
+${citedIds.map((id) => definitions.get(id)).join("\n") || "(none)"}
 
 # Diff under review
 
