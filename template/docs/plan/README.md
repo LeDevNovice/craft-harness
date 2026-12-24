@@ -11,7 +11,7 @@ check it. The agent changes only `status` and `notes`; any other change is a hum
 | --- | --- | --- |
 | `id` | yes | `<milestone>.<n>`, matching `planIdPattern` in `harness.config.json` |
 | `message` | yes | The exact Conventional Commit header of the commit that completes the line |
-| `content` | yes | What changes, citing requirement ids and spec sections |
+| `content` | yes | What changes, citing requirement ids, each by name and never as a range, and spec sections |
 | `verification` | yes | A command or an observable check that proves the line, never "it works" |
 | `status` | yes | `todo` → `in_progress` → `done`, or `blocked` (with `notes`); `provided` = delivered by the human (only with `HARNESS_PLAN_EDIT=1`) |
 | `notes` | no | Why a line is blocked, or a remark for the next session |

@@ -3,7 +3,8 @@
 //   node scripts/harness/plan-check.mjs --staged   → also compare the staged plan with HEAD (pre-commit)
 // Rules:
 //   1. Structure: unique ids matching planIdPattern, known statuses, non-empty message/content/verification,
-//      `risk` absent or "high".
+//      `risk` absent or "high", no range of requirement ids ("REQ-05 to REQ-10" hides four of them; only
+//      a warning for a line that was already finished).
 //   2. Dependencies: `dependsOn` names earlier lines only (no cycles). A line without `dependsOn` depends on
 //      the previous line, so a plain plan is strictly sequential.
 //   3. Order: a line may be in_progress, done or blocked only when all its dependencies are done.
@@ -12,6 +13,8 @@
 //   6. A line carrying `humanGate` becomes done only with HARNESS_HUMAN_GATE=<gate> (human only).
 //   7. A line becomes `provided` (delivered outside the loop) only with HARNESS_PLAN_EDIT=1 (human only).
 //   During a merge, rules 5–7 judge only the merge resolution, not the changes each parent already committed.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   DONE,
   STARTED,
@@ -26,6 +29,9 @@ import {
   readPlanWorkingTree,
   recordOverride,
   refuse,
+  repoRoot,
+  requirementDefinitions,
+  requirementRanges,
   touchesOverlap,
 } from "./lib.mjs";
 
@@ -51,6 +57,20 @@ all.forEach((line, index) => {
       problems.push(structure(`${line.id}: missing "${field}"`));
   }
 });
+
+// A finished line cannot change any more; a commit that finishes one is judged as unfinished work.
+const warnings = [];
+const plansBefore = staged ? ["HEAD", ...mergeParents()].map(readPlanAt).filter(Boolean) : [];
+const finishedBefore = plansBefore.length
+  ? new Set(plansBefore.flatMap((p) => lines(p).filter((l) => DONE.has(l.status))).map((l) => l.id))
+  : new Set(all.filter((l) => DONE.has(l.status)).map((l) => l.id));
+for (const line of all) {
+  for (const range of requirementRanges([line.message, line.content, line.verification].join("\n"))) {
+    const message = `${line.id}: "${range.text}" hides the requirements in between from the tests and the review: ${insteadOf(range)}`;
+    if (finishedBefore.has(line.id)) warnings.push(message);
+    else problems.push({ rule: "plan.requirement-range", message });
+  }
+}
 
 const status = new Map(all.map((l) => [l.id, l.status]));
 const deps = dependencies(all);
@@ -95,9 +115,23 @@ if (staged) {
   }
 }
 
+for (const warning of warnings) console.warn(`⚠ ${warning}`);
 if (problems.length) refuse("plan-check", "plan check failed", problems);
 recordOverride("plan-check", suppressed);
 console.log(`✔ plan ok — ${all.filter((l) => DONE.has(l.status)).length}/${all.length} lines done`);
+
+/** The ids the requirements file defines from one end of a range to the other. */
+function insteadOf({ from, to }) {
+  const path = join(repoRoot(), config().requirements.file);
+  const [, prefix, first] = /^(.*?)(\d+)$/.exec(from) ?? [];
+  const last = Number(/\d+$/.exec(to)?.[0]);
+  const between = [...requirementDefinitions(existsSync(path) ? readFileSync(path, "utf8") : "").keys()]
+    .map((id) => ({ id, number: id.startsWith(prefix) ? Number(id.slice(prefix?.length)) : NaN }))
+    .filter(({ number }) => number >= Number(first) && number <= last)
+    .sort((a, b) => a.number - b.number)
+    .map(({ id }) => id);
+  return between.length ? `write ${between.join(", ")} instead` : "name each requirement instead";
+}
 
 function structure(message) {
   return { rule: "plan.structure", message };

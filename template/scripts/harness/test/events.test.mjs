@@ -122,6 +122,16 @@ describe("event journal — refusals", () => {
         "plan.dependency",
         (r) => (r.setStatus("M1.2", "in_progress"), r.node("plan-check.mjs")),
       ],
+      [
+        "plan-check",
+        "plan.requirement-range",
+        (r) => {
+          const plan = JSON.parse(r.read("docs/plan/plan.json"));
+          plan.milestones[0].lines[0].content = "REQ-01 to REQ-02";
+          r.write("docs/plan/plan.json", plan);
+          return r.node("plan-check.mjs");
+        },
+      ],
       ["plan-check", "plan.structure", (r) => (r.setStatus("M1.1", "unknown"), r.node("plan-check.mjs"))],
       [
         "requirements-check",

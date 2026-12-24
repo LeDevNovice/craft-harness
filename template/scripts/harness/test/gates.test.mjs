@@ -145,6 +145,68 @@ describe("plan-check", () => {
     assert.match(r.out, /not earlier in the plan/);
     assert.match(r.out, /unknown line M9\.9/);
   });
+
+  const REQUIREMENTS = [1, 2, 3, 5, 12].map((n) => `- **REQ-${String(n).padStart(2, "0")}** Rule ${n}.\n`);
+  const planCheck = (content, status = "todo") => {
+    repo?.cleanup();
+    repo = makeRepo({ requirements: REQUIREMENTS.join("") });
+    repo.write("docs/plan/plan.json", planOf(line("M1.1", { content, status }), line("M1.2")));
+    return repo.node("plan-check.mjs");
+  };
+
+  it("refuses a range of requirements, which hides the ones in between, and lists them", () => {
+    for (const range of [
+      "REQ-01 to REQ-05",
+      "REQ-01 through REQ-05",
+      "REQ-01–REQ-05",
+      "REQ-01 - REQ-05",
+      "REQ-01..REQ-05",
+      "REQ-01…05",
+      "REQ-01-05",
+      "**REQ-01** to **REQ-05**",
+    ]) {
+      const r = planCheck(`implements ${range} on the page`);
+      assert.notEqual(r.code, 0, range);
+      assert.match(r.out, /M1\.1: .* write REQ-01, REQ-02, REQ-03, REQ-05 instead/, range);
+    }
+  });
+
+  it("accepts requirements named one by one, whatever the words around them", () => {
+    for (const content of [
+      "implements REQ-01, REQ-02 and REQ-03",
+      "REQ-01 (copy), REQ-02; REQ-03 — the page",
+      "moves REQ-01 to the page, then REQ-02",
+      "limits REQ-01 to 12 cards",
+      "REQ-01 - 12 cards at most",
+    ]) {
+      const r = planCheck(content);
+      assert.equal(r.code, 0, `${content}\n${r.out}`);
+    }
+  });
+
+  it("only warns about a range in a line that was already finished", () => {
+    const r = planCheck("implements REQ-01 to REQ-05", "done");
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /⚠ M1\.1: .* write REQ-01, REQ-02, REQ-03, REQ-05 instead/);
+  });
+
+  it("refuses the commit that finishes a line with a range, but not the next ones", () => {
+    const plan = planOf(line("M1.1", { content: "implements REQ-01 to REQ-02" }), line("M1.2"));
+    repo = makeRepo();
+    const human = { HARNESS_HUMAN: "1", HARNESS_PLAN_EDIT: "1" };
+    // A plan adopted before this rule existed: committed without the hooks.
+    repo.write("docs/plan/plan.json", plan);
+    repo.git("-c", "core.hooksPath=/dev/null", "commit", "-qam", "docs: adopt the plan");
+    repo.write("src/rules.test.ts", 'it("REQ-01 a", () => {});\nit("REQ-02 b", () => {});\n');
+    const finishing = completeLine(repo, "M1.1");
+    assert.notEqual(finishing.code, 0);
+    assert.match(finishing.out, /write REQ-01, REQ-02 instead/);
+    repo.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "feat(core): do M1.1");
+    repo.write("src/later.ts", "export const later = 1;\n");
+    const later = repo.commit("docs: a later human commit", human);
+    assert.equal(later.code, 0, later.out);
+    assert.match(later.out, /⚠ M1\.1/);
+  });
 });
 
 describe("guard", () => {
