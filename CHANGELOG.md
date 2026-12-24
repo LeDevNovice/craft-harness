@@ -2,6 +2,28 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
+## Unreleased
+
+### Gates
+
+- The agent hook recognises the repository under another name (#49). Opened through a link or a
+  Windows short path (`C:\Users\FIRSTL~1\…`), a project had two names, and an edit to a human-owned
+  file or to the event journal by absolute path was taken for a file outside the repository. Quoted
+  paths that contain spaces are read whole in shell writes.
+- Pushing no longer runs the harness self-tests (#49): they start hundreds of processes, which took
+  hours on one Windows machine (3 minutes on a Windows CI runner) and left `--no-verify` as the only way out. `pre-push` runs `verify.mjs --push`:
+  plan, requirements, project check. CI still runs the self-tests, with `verify.mjs --ci`.
+
+### Template
+
+- The self-tests also run on Windows in the template's CI. 131 self-tests.
+
+### Upgrading
+
+- `uvx copier update` is enough. Check that CI runs on your repository: it is now the only place
+  where the self-tests run on their own. To run them by hand:
+  `node --test "scripts/harness/test/*.test.mjs"`.
+
 ## v0.4.0 — 2026-12-22
 
 Agents can work while you are away, and what they may do alone is enforced: a sandbox and an

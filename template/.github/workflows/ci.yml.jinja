@@ -31,7 +31,7 @@ jobs:
           node-version: 22
 {%- endif %}
 
-      # Same gate as pre-push: harness self-tests, plan, requirements, project check.
+      # Same gate as pre-push (plan, requirements, project check), plus the harness self-tests.
       - run: node scripts/harness/verify.mjs --ci
 {%- if profile == 'typescript' %}
 

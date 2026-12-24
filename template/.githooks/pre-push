@@ -1,5 +1,5 @@
 #!/bin/sh
-# The full definition of done before anything leaves the machine.
+# The definition of done before anything leaves the machine. CI adds the harness self-tests (verify --ci).
 set -e
 export HARNESS_VIA=pre-push # recorded in the event journal (docs/harness/events.md)
-node scripts/harness/verify.mjs --ci
+node scripts/harness/verify.mjs --push

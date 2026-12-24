@@ -402,16 +402,16 @@ describe("event journal — storage", () => {
     });
     for (const payload of [
       edit,
-      hookPayload(`: > ${journal}`),
+      hookPayload(`: > "${journal}"`),
       hookPayload("rm .git/common/harness/events.jsonl"),
       hookPayload("rm -rf .git/common"),
-      hookPayload(`sed -i '1d' ${journal}`),
+      hookPayload(`sed -i '1d' "${journal}"`),
     ]) {
       const r = repo.node("agent-hook.mjs", [], {}, payload);
       assert.equal(r.code, 2, payload);
       assert.match(r.out, /event journal/);
     }
-    assert.equal(repo.node("agent-hook.mjs", [], {}, hookPayload(`cat ${journal}`)).code, 0);
+    assert.equal(repo.node("agent-hook.mjs", [], {}, hookPayload(`cat "${journal}"`)).code, 0);
     assert.equal(repo.node("agent-hook.mjs", [], {}, hookPayload("cp src/a.ts .")).code, 0);
   });
 });

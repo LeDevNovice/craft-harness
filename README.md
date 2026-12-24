@@ -42,7 +42,7 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
                            agent-hook · lanes · review-prompt · risk · events · sandbox-check · run ·
-                           install  (Node ≥ 22, no dependencies, 126 self-tests)
+                           install  (Node ≥ 22, no dependencies, 131 self-tests)
 .devcontainer/             the agent's sandbox: internal network, allowlisting proxy, read-only
                            harness files, no credentials (sandbox: devcontainer, the default)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
@@ -71,7 +71,7 @@ JVM and .NET are preconfigured).
                                               │
  gates ───► pre-commit: guard · plan-check · requirements-check · project precommit
             commit-msg: planned message, one line per commit, Plan trailer
-            pre-push / CI: verify --ci (self-tests, plan, requirements, project check)
+            pre-push / CI: verify (plan, requirements, project check); CI adds the self-tests
             every refusal and human override → local journal (.git) → events.mjs → audit-harness
                                               │
  human ───► applies high-risk changes (risk.mjs); decides at checkpoints (evidence pack + questions)

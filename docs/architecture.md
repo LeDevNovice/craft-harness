@@ -65,7 +65,7 @@ milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line 
 | `sandbox-check.mjs` | inside the environment an agent will run in alone; the unattended runner before it starts | an environment that is not a sandbox (ADR-0019): root, direct egress, external DNS, a proxy that ignores the allowlist, writable harness files or `.git/hooks`/`.git/config`, credentials in reach, a `HARNESS_*` variable |
 | `run.mjs` | the human, on the host (cron for a night run); never an agent (`hook.runner`) | starting unless the sandbox, the hooks, `verify` and the tree are ready; then judges each session from git and the plan (`done`, `blocked`, `staged-high-risk`, `quota`, `failed`) and ends the run on anything but `done` (ADR-0020) |
 | `watchdog.mjs`, `runner-adapters.mjs` | `run.mjs`, inside the sandbox / on the host | nothing: the session's time limit; each harness's headless command and stream parser |
-| `verify.mjs` | before every commit (agent), pre-push and CI (`--ci`) | the plan (without the comparison with HEAD), the requirements, the staged guard and the project check; with `--ci`, the harness self-tests instead of the guard |
+| `verify.mjs` | before every commit (agent), pre-push (`--push`) and CI (`--ci`) | the plan (without the comparison with HEAD), the requirements, the staged guard and the project check; `--push` leaves out the guard, `--ci` replaces it with the harness self-tests |
 
 Human variables: `HARNESS_HUMAN=1` (owned files, trailer-less commits), `HARNESS_PLAN_EDIT=1`
 (plan structure), `HARNESS_HUMAN_GATE=<gate>` (close a checkpoint), `HARNESS_ALLOW_TEST_CHANGE=1`
