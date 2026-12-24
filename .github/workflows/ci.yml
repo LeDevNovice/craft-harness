@@ -32,6 +32,23 @@ jobs:
       - name: Generate every variant and play one agent cycle in each
         run: node scripts/test-template.mjs
 
+  windows:
+    # The runner's temporary directory is a short path (C:\Users\RUNNER~1\…): the case of #49.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Harness self-tests
+        working-directory: template
+        run: node --test "scripts/harness/test/*.test.mjs"
+
   sandbox:
     runs-on: ubuntu-latest
     steps:

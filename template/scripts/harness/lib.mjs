@@ -1,8 +1,16 @@
 // Shared helpers for the harness scripts. Node >= 22, no dependencies, any project language.
 // Every rule a script enforces is configured in harness.config.json (human-owned).
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const STATUSES = ["todo", "in_progress", "done", "provided", "blocked"];
 export const DONE = new Set(["done", "provided"]);
@@ -372,10 +380,32 @@ export function touchesOverlap(lineA, lineB) {
   return lineA.touches.some((a) => lineB.touches.some((b) => globsMayOverlap(a, b)));
 }
 
-/** Path relative to the repo root with `/` separators, or null when outside the repo. */
+/**
+ * The one real name of a path: links and Windows short names (SAISON~1) resolved. A file that does not
+ * exist yet is named from its nearest existing parent.
+ */
+export function realPath(path) {
+  const absolute = resolve(path);
+  try {
+    return realpathSync.native(absolute);
+  } catch {
+    const parent = dirname(absolute);
+    return parent === absolute ? absolute : join(realPath(parent), basename(absolute));
+  }
+}
+
+/**
+ * Path relative to the repo root with `/` separators, or null when outside the repo. A path that looks
+ * outside is compared by real name: a repository opened through a link or a short path has two names.
+ */
 export function repoPath(path, root = repoRoot()) {
-  const rel = relative(root, resolve(root, path));
-  if (rel.startsWith("..") || rel === "") return null;
+  const absolute = resolve(root, path);
+  return pathInside(root, absolute) ?? pathInside(realPath(root), realPath(absolute));
+}
+
+function pathInside(root, absolute) {
+  const rel = relative(root, absolute);
+  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) return null; // absolute: another Windows drive
   return rel.split(sep).join("/");
 }
 

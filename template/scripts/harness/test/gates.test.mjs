@@ -305,3 +305,37 @@ describe("requirements-check", () => {
     assert.equal(repo.node("requirements-check.mjs").code, 0);
   });
 });
+
+describe("verify", () => {
+  const SELF_TESTS = /── harness self-tests:/;
+  const GUARD = /── guard \(staged\):/;
+
+  it("runs the harness self-tests in CI, not before a commit or a push", () => {
+    repo = makeRepo();
+    repo.write(
+      "scripts/harness/test/one.test.mjs",
+      'import { it } from "node:test";\nit("one", () => {});\n',
+    );
+    const commit = repo.node("verify.mjs");
+    assert.match(commit.out, GUARD);
+    assert.doesNotMatch(commit.out, SELF_TESTS);
+    const push = repo.node("verify.mjs", ["--push"]);
+    assert.equal(push.code, 0, push.out);
+    assert.doesNotMatch(push.out, GUARD);
+    assert.doesNotMatch(push.out, SELF_TESTS);
+    const ci = repo.node("verify.mjs", ["--ci"]);
+    assert.doesNotMatch(ci.out, GUARD);
+    assert.match(ci.out, SELF_TESTS);
+  });
+
+  it("gates a real push: accepted when green, refused when the plan is invalid, never on the self-tests", () => {
+    repo = makeRepo();
+    repo.write("scripts/harness/test/red.test.mjs", 'throw new Error("self-test failure");\n');
+    repo.git("init", "-q", "--bare", "remote.git");
+    const green = repo.run("git", ["push", "./remote.git", "main"]);
+    assert.equal(green.code, 0, green.out);
+    assert.match(green.out, /Definition of done/);
+    repo.write("docs/plan/plan.json", planOf(line("M1.1", { status: "nonsense" })));
+    assert.notEqual(repo.run("git", ["push", "./remote.git", "main:other"]).code, 0);
+  });
+});

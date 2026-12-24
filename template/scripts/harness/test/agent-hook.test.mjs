@@ -1,5 +1,8 @@
 // The pre-tool-use hook shared by the harness adapters, fed the payloads each harness sends.
 import assert from "node:assert/strict";
+import { mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { makeRepo } from "./helpers.mjs";
 
@@ -125,5 +128,48 @@ describe("agent hook — other harnesses", () => {
     assert.equal(denied.permission, "deny");
     const allowed = JSON.parse(hook({ hook_event_name: "beforeShellExecution", command: "pnpm test" }).out);
     assert.equal(allowed.permission, "allow");
+  });
+});
+
+// A project opened through a link, or through a Windows short path (SAISON~1), has two names: git
+// prints one and the harness may send the other.
+describe("agent hook — a repository with two names", () => {
+  let links;
+  let alias;
+  before(() => {
+    links = realpathSync.native(mkdtempSync(join(tmpdir(), "harness-alias-")));
+    alias = join(links, "my project"); // a space, as in many Windows user folders
+    symlinkSync(repo.dir, alias, "junction");
+  });
+  after(() => rmSync(links, { recursive: true, force: true }));
+
+  const edit = (file_path) =>
+    hook({ hook_event_name: "PreToolUse", tool_name: "Write", tool_input: { file_path } });
+
+  it("refuses editing a human-owned file, existing or new, through the other name", () => {
+    for (const path of ["docs/specs/product.md", "docs/specs/new/rules.md", "AGENTS.md"]) {
+      const r = edit(join(alias, path));
+      assert.equal(r.code, 2, path);
+      assert.match(r.out, new RegExp(`${path} is a human-owned file`));
+    }
+  });
+
+  it("refuses shell writes to owned files and to the journal through the other name", () => {
+    const name = alias.replaceAll("\\", "/");
+    for (const [command, reason] of [
+      [`echo x >> "${name}/docs/specs/product.md"`, /human-owned file/],
+      [`rm "${name}/.git/common/harness/events.jsonl"`, /event journal/],
+      [`rm -rf '${name}/.git/common'`, /event journal/],
+    ]) {
+      const r = bash(command);
+      assert.equal(r.code, 2, command);
+      assert.match(r.out, reason);
+    }
+    assert.equal(edit(join(alias, ".git/common/harness/events.jsonl")).code, 2);
+  });
+
+  it("still allows product code, and files outside the repository", () => {
+    for (const path of [join(alias, "src/a.ts"), join(links, "docs/specs/product.md")])
+      assert.equal(edit(path).code, 0, path);
   });
 });

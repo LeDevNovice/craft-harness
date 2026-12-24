@@ -1,6 +1,6 @@
 // Test helpers: a throwaway git repository carrying the harness scripts, hooks and a small plan.
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -128,7 +128,8 @@ export function makeRepo({
   plan,
   requirements = "- **REQ-01** A rule.\n- **REQ-02** Another rule.\n",
 } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), "harness-test-"));
+  // The real path, as git prints it: the temporary directory can be a link (macOS) or a short path (Windows).
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), "harness-test-")));
   const repo = view(dir, config);
   const testDir = join(harnessDir, "test");
   cpSync(harnessDir, join(dir, "scripts/harness"), {

@@ -17,6 +17,7 @@ import {
   matchesAny,
   namesPackage,
   readPlanWorkingTree,
+  realPath,
   record,
   repoPath,
   repoRoot,
@@ -59,7 +60,8 @@ const tool = payload.tool_name;
 const args = payload.tool_input ?? {};
 
 // The journal (docs/harness/events.md) is the evidence of the agent's own refusals: refuse writing it.
-const journal = journalPath();
+const journalFile = journalPath();
+const journal = journalFile && realPath(journalFile);
 const gitCommonDir = journal ? dirname(dirname(dirname(journal))) : null;
 
 // Commands that add a package to the project or download and run one. Value-taking flags are listed
@@ -156,7 +158,7 @@ function hookActor() {
 
 function pathProblem(path) {
   if (!path) return null;
-  if (journal && resolve(root, String(path)) === journal)
+  if (journal && realPath(resolve(root, String(path))) === journal)
     return { rule: "hook.journal", why: "the event journal is written by the gates only" };
   const rel = repoPath(String(path), root);
   return rel && matchesAny(rel, ownedPaths)
@@ -183,7 +185,7 @@ function commandProblem(command) {
     };
   // Heuristic: a shell write whose target is a human-owned path or the journal. The gates catch the rest.
   for (const { target, removes } of writeTargets(command)) {
-    const absolute = resolve(root, target);
+    const absolute = realPath(resolve(root, target));
     if (journal && (absolute === journal || (removes && encloses(absolute, journal))))
       return { rule: "hook.journal", why: "the event journal is written by the gates only" };
     const rel = repoPath(target, root);
@@ -204,13 +206,12 @@ function encloses(directory, file) {
 /** Paths a command writes to: redirections, tee, in-place editors, rm/truncate/chmod, last arg of mv/cp/ln. */
 function writeTargets(command) {
   const targets = [];
-  for (const match of command.matchAll(/>>?\s*([^\s;&|<>]+)/g)) targets.push({ target: match[1] });
+  const unquote = (word) => word.replace(/^["']|["']$/g, "");
+  for (const match of command.matchAll(/>>?\s*("[^"]+"|'[^']+'|[^\s;&|<>]+)/g))
+    targets.push({ target: unquote(match[1]) });
   for (const segment of command.split(/&&|\|\||[;|&]/)) {
-    const words = segment
-      .trim()
-      .split(/\s+/)
-      .map((w) => w.replace(/^["']|["']$/g, ""))
-      .filter(Boolean);
+    // A quoted path keeps its spaces: "C:/Users/First Last/project/AGENTS.md".
+    const words = (segment.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(unquote).filter(Boolean);
     const operands = words.slice(1).filter((w) => !w.startsWith("-") && !w.startsWith(">"));
     const name = words[0];
     const add = (paths, removes = false) => targets.push(...paths.map((target) => ({ target, removes })));
