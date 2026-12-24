@@ -18,6 +18,9 @@ Versions are git tags; `copier update` moves a project between them.
   mention the id were added, so a reviewer could approve a change on half a rule. An id is now
   defined where it opens a list item, a heading or a table row. The prompt is refused when a cited id
   has no definition, instead of printing "(not found)".
+- `plan-check` refuses a range of requirements in a plan line (#63). "REQ-05 to REQ-10" was read as
+  two ids: the four in between needed no test and never reached the reviewer. The message lists the ids
+  to write instead. A line that was already finished only gives a warning.
 
 ### TypeScript profile
 
@@ -32,13 +35,16 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 135 self-tests.
+- The self-tests also run on Windows in the template's CI. 139 self-tests.
 
 ### Upgrading
 
 - `uvx copier update` is enough. Check that CI runs on your repository: it is now the only place
   where the self-tests run on their own. To run them by hand:
   `node --test "scripts/harness/test/*.test.mjs"`.
+- If an unfinished plan line cites a range of requirements, `verify.mjs` turns red and shows the list
+  to write. Replace it with `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1`. For a finished line that gives a
+  warning, check that each requirement in between has a test.
 - TypeScript profile: after the update, run `pnpm -s exec stryker run --force` once. Some scores in
   earlier progress notes may have been too high.
 

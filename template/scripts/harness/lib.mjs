@@ -185,6 +185,25 @@ export function requirementIdsIn(text) {
 }
 
 /**
+ * Ranges of requirement ids in a text ("REQ-05 to REQ-10", "REQ-05..10"): [{ text, from, to }]. Only the
+ * ids a text names count, so a range hides the ones in between. A bare number is read as the end of a
+ * range only when nothing separates it ("REQ-05-10"), since "REQ-05 to 12 cards" is not one.
+ */
+export function requirementRanges(text) {
+  const id = `(?:${config().requirements.idPattern})`;
+  const mark = "[*_`]*";
+  const range = new RegExp(
+    `\\b(${id})(?:${mark}\\s*(?:to|through|à|[-–—…]|\\.{2,3})\\s*${mark}(${id})|(?:[-–—…]|\\.{2,3})(\\d+))\\b`,
+    "gi",
+  );
+  return [...String(text ?? "").matchAll(range)].map(([found, from, to, number]) => ({
+    text: found,
+    from,
+    to: to ?? from.replace(/\d+$/, number),
+  }));
+}
+
+/**
  * The text of each requirement, by the id it defines: Map(id → text). An id is defined where it opens a
  * list item, a heading or a table row; elsewhere it is only mentioned. A list item keeps its wrapped and
  * indented lines, a heading its section, as Markdown reads them.

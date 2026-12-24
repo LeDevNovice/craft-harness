@@ -20,7 +20,7 @@ write your draft to `docs/plan/proposals/<YYYY-MM-DD>/` and never edit `docs/req
    carrying `humanGate`.
 4. **Lines** (`plan.json`, same schema as the real plan): each one session long and reviewable in
    minutes. `message` is the exact Conventional Commit header; `content` says what changes and cites
-   requirement ids; `verification` is a command or an observable check, never "it works".
+   requirement ids, each by name, never as a range; `verification` is a command or an observable check, never "it works".
    A line that needs a human action says so and carries `humanGate`. A line that will touch a risk
    zone of `technical.md` §6, or is costly to undo, carries `"risk": "high"`: the human applies it.
 5. **Parallelism**: give `dependsOn` and `touches` (path globs) only to lines that are genuinely
