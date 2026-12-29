@@ -79,6 +79,9 @@ describe("agent hook — Claude Code payloads", () => {
     assert.equal(bash("echo x > docs/specs/product.md").code, 2);
     assert.equal(bash("sed -i 's/a/b/' AGENTS.md").code, 2);
     assert.equal(bash("rm docs/requirements.md").code, 2);
+    // The target is the last argument, not what follows a redirection.
+    for (const redirection of ["2>&1", "2>/dev/null", "> copy.log"])
+      assert.equal(bash(`cp draft.md docs/specs/product.md ${redirection}`).code, 2, redirection);
     assert.equal(bash("node scripts/harness/verify.mjs > /tmp/verify.log 2>&1").code, 0);
     assert.equal(bash("cat docs/specs/product.md | head -5").code, 0);
     assert.equal(bash("cp docs/specs/product.md /tmp/copy.md").code, 0);

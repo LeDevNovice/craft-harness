@@ -196,6 +196,73 @@ describe("agent hook — installing packages", () => {
     }
   });
 
+  it("reads through redirections: neither their & nor their target is a package", () => {
+    repo = withManifest("Parse the input with zod.");
+    repo.setStatus("M1.1", "in_progress");
+    const redirections = [
+      "2>&1",
+      "> install.log",
+      ">install.log 2>&1",
+      "2>/dev/null",
+      "&>install.log",
+      "&>> 'my install.log'",
+      "2>&1 | tail -5",
+      ">&2",
+      "< /dev/null",
+    ];
+    for (const redirection of redirections) {
+      const named = hook(repo, `pnpm add --save-exact zod@4.1.0 ${redirection}`);
+      assert.equal(named.code, 0, `${redirection}\n${named.out}`);
+      for (const command of [
+        `pnpm add zod left-pad ${redirection}`,
+        `pnpm add zod && pnpm add left-pad ${redirection}`,
+      ])
+        assert.match(hook(repo, command).out, /installing or running "left-pad"/, command);
+    }
+    for (const command of [
+      "pnpm add > install.log left-pad",
+      "2>&1 pnpm add left-pad",
+      "pnpm test 2>&1 && pnpm add left-pad",
+      "pnpm test > test.log; pnpm add left-pad",
+      "pnpm test > test.log\npnpm add left-pad",
+      "pnpm test &> test.log & pnpm add left-pad",
+    ])
+      assert.match(hook(repo, command).out, /installing or running "left-pad"/, command);
+    assert.match(hook(repo, 'pip install "requests>=2" 2>&1').out, /installing or running "requests"/);
+  });
+
+  it("says to start the next line when that line names the package", () => {
+    repo = withManifest("Parse the input with zod.");
+    const early = hook(repo, "pnpm add zod");
+    assert.equal(early.code, 2);
+    assert.match(early.out, /"zod", named by M1\.1, which is not in progress/);
+    assert.match(early.out, /set its status to "in_progress" in docs\/plan\/plan\.json first/);
+    assert.doesNotMatch(early.out, /human/);
+    // A package nobody named stays the human's decision, even next to a named one.
+    assert.match(hook(repo, "pnpm add zod left-pad").out, /"left-pad".*a dependency is the human's decision/);
+    repo.setStatus("M1.1", "in_progress");
+    assert.equal(hook(repo, "pnpm add zod").code, 0);
+  });
+
+  it("does not suggest a line that cannot start yet, or starting a second one", () => {
+    const zod = { content: "Parse the input with zod." };
+    const plans = {
+      "M1.2 waits for M1.1": planOf(line("M1.1"), line("M1.2", zod)),
+      "M1.1 is in progress": planOf(
+        line("M1.1", { status: "in_progress" }),
+        line("M1.2", { ...zod, dependsOn: [] }),
+      ),
+    };
+    for (const [name, plan] of Object.entries(plans)) {
+      repo?.cleanup();
+      repo = makeRepo({ plan });
+      const r = hook(repo, "pnpm add zod");
+      assert.equal(r.code, 2, name);
+      assert.match(r.out, /a dependency is the human's decision/, name);
+      assert.doesNotMatch(r.out, /set its status/, name);
+    }
+  });
+
   it("records the refusal under hook.dependency-install", () => {
     repo = withManifest();
     assert.equal(hook(repo, "pnpm add left-pad").code, 2);
