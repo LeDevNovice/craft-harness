@@ -33,15 +33,27 @@ Versions are git tags; `copier update` moves a project between them.
   reason, and `reports/mutation/mutation.json` gives their location.
 - The guide and the CI job no longer suggest dropping `--force` when full runs get slow.
 
+### Setup
+
+- `install.mjs` repairs `.claude/skills` when git checked the link out as a text file (#41), the default
+  on many Windows machines. It saw a file and did nothing, `verify.mjs` stayed green and Claude Code
+  found no skill. `verify.mjs` now fails while the link does not lead to a folder. When Windows only
+  allows a junction, git still records the link, not a copy of every skill.
+- With the TypeScript profile, `install.mjs` refuses a pnpm older than 10.5 and prints the command that
+  installs the right one (#42). `pnpm install` stopped on "packages field missing or empty", which
+  does not say that pnpm is too old. From 10.5 on, pnpm switches to the project's version by itself.
+
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 139 self-tests.
+- The self-tests also run on Windows in the template's CI. 147 self-tests.
 
 ### Upgrading
 
 - `uvx copier update` is enough. Check that CI runs on your repository: it is now the only place
   where the self-tests run on their own. To run them by hand:
   `node --test "scripts/harness/test/*.test.mjs"`.
+- If `verify.mjs` reports `✖ skills link`, run `node scripts/harness/install.mjs` and commit
+  `.claude/skills` if git shows a change.
 - If an unfinished plan line cites a range of requirements, `verify.mjs` turns red and shows the list
   to write. Replace it with `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1`. For a finished line that gives a
   warning, check that each requirement in between has a test.

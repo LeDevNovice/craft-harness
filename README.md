@@ -42,7 +42,7 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
                            agent-hook · lanes · review-prompt · risk · events · sandbox-check · run ·
-                           install  (Node ≥ 22, no dependencies, 139 self-tests)
+                           install  (Node ≥ 22, no dependencies, 147 self-tests)
 .devcontainer/             the agent's sandbox: internal network, allowlisting proxy, read-only
                            harness files, no credentials (sandbox: devcontainer, the default)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
@@ -55,7 +55,7 @@ docs/harness/              human guide · assumptions register · event journal 
                            Copilot setup steps (when Copilot is selected)
 ```
 
-Plus, with the **TypeScript profile**: pnpm, strict TypeScript 7, Vitest, oxlint, Prettier,
+Plus, with the **TypeScript profile**: pnpm (10.5 or later), strict TypeScript 7, Vitest, oxlint, Prettier,
 dependency-cruiser boundaries, `pnpm check`, green from commit 0. With profile **none** you get the
 harness alone; it is language-agnostic (test detection and skip patterns for JS/TS, Python, Go,
 JVM and .NET are preconfigured).
@@ -105,8 +105,8 @@ Why these, and what each one guarantees: [docs/harness-support.md](docs/harness-
 ```bash
 uvx copier copy gh:LeDevNovice/craft-harness my-project   # answer: name, owner, profile, harnesses, sandbox, id prefixes
 cd my-project
-node scripts/harness/install.mjs                            # activates the git hooks
-pnpm install                                                # TypeScript profile only
+node scripts/harness/install.mjs                            # activates the git hooks, checks Node and pnpm
+pnpm install                                                # TypeScript profile only, pnpm ≥ 10.5
 node scripts/harness/verify.mjs                             # green
 git add -A && HARNESS_HUMAN=1 git commit -m "chore: add the agent harness"
 ```

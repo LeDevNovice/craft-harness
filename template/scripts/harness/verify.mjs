@@ -3,9 +3,9 @@
 // The harness self-tests run with --ci only: the harness is human-owned, so an agent's commit cannot change
 // it, and they start hundreds of processes: minutes on a CI runner, hours on some Windows machines.
 import { execSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { config, repoRoot } from "./lib.mjs";
+import { CLAUDE_SKILLS, config, repoRoot, usesClaudeSkills } from "./lib.mjs";
 
 const ci = process.argv.includes("--ci");
 const push = process.argv.includes("--push");
@@ -22,6 +22,15 @@ const steps = [
 // Tells the event journal where a refusal came from (pre-push sets its own).
 const env = { ...process.env, HARNESS_VIA: process.env.HARNESS_VIA || (ci ? "ci" : "verify") };
 const results = [];
+// A lost link is silent: Claude Code only finds no skill.
+if (usesClaudeSkills(repoRoot())) {
+  const ok = statSync(join(repoRoot(), CLAUDE_SKILLS), { throwIfNoEntry: false })?.isDirectory() ?? false;
+  if (!ok)
+    console.error(
+      `✖ ${CLAUDE_SKILLS} does not lead to a folder, so Claude Code finds no skill. The human runs: node scripts/harness/install.mjs, then commits ${CLAUDE_SKILLS} if git shows a change`,
+    );
+  results.push(["skills link", ok]);
+}
 for (const [name, command] of steps) {
   console.log(`\n── ${name}: ${command}`);
   try {

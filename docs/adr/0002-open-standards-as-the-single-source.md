@@ -14,7 +14,7 @@
 - `AGENTS.md` fallback alone for Claude Code: applies only without `CLAUDE.md` and leaves no place for Claude-specific notes.
 
 ## Consequences
-Windows checkouts may lose symlinks: `install.mjs` repairs them.
+Windows checkouts may lose symlinks, or turn them into text files: `install.mjs` repairs them and `verify.mjs` fails while the link leads nowhere.
 
 ## Revisit if
 A harness stops reading the standards, or the standards change paths.
