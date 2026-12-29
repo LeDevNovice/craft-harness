@@ -20,7 +20,7 @@ make sure it was not done badly.
 ## Commit 0
 
 ```bash
-node scripts/harness/install.mjs          # activates .githooks, checks Node ≥ 22
+node scripts/harness/install.mjs          # activates .githooks, checks Node ≥ 22{% if profile == 'typescript' %} and pnpm ≥ 10.5{% endif %}
 {%- if profile == 'typescript' %}
 pnpm install
 {%- endif %}

@@ -69,6 +69,14 @@ const DEFAULTS = {
   },
 };
 
+/** The skills link of the Claude Code adapter, to .agents/skills. */
+export const CLAUDE_SKILLS = ".claude/skills";
+
+/** The link belongs to the Claude Code adapter only (CLAUDE.md), not to Cursor. */
+export function usesClaudeSkills(root) {
+  return existsSync(join(root, "CLAUDE.md")) && existsSync(join(root, dirname(CLAUDE_SKILLS)));
+}
+
 /** Repository root (works inside linked worktrees too). */
 export function repoRoot() {
   return git(["rev-parse", "--show-toplevel"], { allowFail: true }) ?? process.cwd();
