@@ -226,10 +226,11 @@ describe("run.mjs", () => {
   });
 
   it("ends a session at its time limit, as a failure", () => {
-    setup({ behaviours: ["hang"], runner: { sessionMinutes: 0.02 } });
+    // The limit also covers verify.mjs before the first session, which takes seconds on a Windows CI runner.
+    setup({ behaviours: ["hang"], runner: { sessionMinutes: 0.2 } });
     const out = run();
     assert.equal(out.code, 1, out.out);
-    assert.match(out.out, /M1\.1 → failed: no end within 0\.02 minutes/);
+    assert.match(out.out, /M1\.1 → failed: no end within 0\.2 minutes/);
   });
 
   it("keeps the weekly reserve: no new line once the 7-day gauge passes it", () => {
