@@ -17,6 +17,7 @@ import {
   matchesAny,
   namesPackage,
   readPlanWorkingTree,
+  readyLines,
   realPath,
   record,
   repoPath,
@@ -109,7 +110,7 @@ if (event === "beforeShellExecution") {
   console.log(
     JSON.stringify(
       found
-        ? { permission: "deny", user_message: found.why, agent_message: refusal(found.why) }
+        ? { permission: "deny", user_message: found.why, agent_message: refusal(found) }
         : { permission: "allow" },
     ),
   );
@@ -125,13 +126,14 @@ const problem = ["Edit", "Write", "MultiEdit", "NotebookEdit", "write_file", "re
       : null;
 if (problem) {
   recordRefusal(problem);
-  console.error(refusal(problem.why));
+  console.error(refusal(problem));
   process.exit(2);
 }
 process.exit(0);
 
-function refusal(why) {
-  return `Refused by scripts/harness/agent-hook.mjs: ${why}. Stop and report to the human instead (AGENTS.md › Boundaries).`;
+/** `fix`: what the agent may do about it itself; without one, it stops. */
+function refusal({ why, fix = "Stop and report to the human instead (AGENTS.md › Boundaries)" }) {
+  return `Refused by scripts/harness/agent-hook.mjs: ${why}. ${fix}.`;
 }
 
 /** Rule id and path only: the command text and the edit never reach the journal. */
@@ -177,12 +179,23 @@ function patchProblem(patch) {
 
 function commandProblem(command) {
   for (const [re, why, rule] of forbidden) if (re.test(command)) return { rule, why };
-  const unplanned = installedPackages(command).find((name) => !planned(name));
-  if (unplanned)
+  const unplanned = installedPackages(command)
+    .filter((name) => !planned(name))
+    .map((name) => ({ name, next: nextLineNaming(name) }));
+  const unnamed = unplanned.find(({ next }) => !next);
+  if (unnamed)
     return {
       rule: "hook.dependency-install",
-      why: `installing or running "${unplanned}", which no manifest declares and the plan line does not name — a dependency is the human's decision: stop and report it (skill decide)`,
+      why: `installing or running "${unnamed.name}", which no manifest declares and the plan line does not name — a dependency is the human's decision: stop and report it (skill decide)`,
     };
+  if (unplanned.length) {
+    const [{ name, next }] = unplanned;
+    return {
+      rule: "hook.dependency-install",
+      why: `installing or running "${name}", named by ${next}, which is not in progress`,
+      fix: `If ${next} is the line you are working on, set its status to "in_progress" in ${config().plan} first, then run the command again`,
+    };
+  }
   // Heuristic: a shell write whose target is a human-owned path or the journal. The gates catch the rest.
   for (const { target, removes } of writeTargets(command)) {
     const absolute = realPath(resolve(root, target));
@@ -209,10 +222,10 @@ function writeTargets(command) {
   const unquote = (word) => word.replace(/^["']|["']$/g, "");
   for (const match of command.matchAll(/>>?\s*("[^"]+"|'[^']+'|[^\s;&|<>]+)/g))
     targets.push({ target: unquote(match[1]) });
-  for (const segment of command.split(/&&|\|\||[;|&]/)) {
+  for (const segment of withoutRedirections(command).split(/&&|\|\||[;|&]/)) {
     // A quoted path keeps its spaces: "C:/Users/First Last/project/AGENTS.md".
     const words = (segment.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map(unquote).filter(Boolean);
-    const operands = words.slice(1).filter((w) => !w.startsWith("-") && !w.startsWith(">"));
+    const operands = words.slice(1).filter((w) => !w.startsWith("-"));
     const name = words[0];
     const add = (paths, removes = false) => targets.push(...paths.map((target) => ({ target, removes })));
     if (["rm", "unlink"].includes(name)) add(operands, true);
@@ -223,6 +236,17 @@ function writeTargets(command) {
       add(operands.slice(1));
   }
   return targets;
+}
+
+/**
+ * The command without its redirections (`2>&1`, `> file`, `&>file`, `<file`): their `&` is no command
+ * separator and their target no argument. Quoted text is left as it is ("requests>=2").
+ */
+function withoutRedirections(command) {
+  return command.replace(
+    /("[^"]*"|'[^']*')|(?:&|(?<![^\s;&|()])\d+)?(?:>>|>\||<<<|<<-?|<>|[<>])&?[ \t]*(?:"[^"]*"|'[^']*'|\\.|[^\s;&|<>()"'\\])+/g,
+    (_, quoted) => quoted ?? " ",
+  );
 }
 
 /** Declared by a manifest, already installed as a local binary (npx tsc), or named by the line in progress. */
@@ -240,10 +264,24 @@ function planned(name) {
   return namesPackage(planned.text, name);
 }
 
+/**
+ * The id of a line the agent could start now and that names the package, or undefined. Only when no
+ * line is in progress: otherwise the advice would be to start another line to get a package.
+ */
+function nextLineNaming(name) {
+  try {
+    const all = lines(readPlanWorkingTree());
+    if (all.some((l) => l.status === "in_progress")) return undefined;
+    return readyLines(all).find((l) => namesPackage(lineText(l), name))?.id;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Package names a command would add or run, without versions. */
 function installedPackages(command) {
   const names = [];
-  for (const segment of command.split(/&&|\|\||[;|&\n]/)) {
+  for (const segment of withoutRedirections(command).split(/&&|\|\||[;|&\n]/)) {
     let words = segment
       .trim()
       .split(/\s+/)

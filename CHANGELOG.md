@@ -21,6 +21,11 @@ Versions are git tags; `copier update` moves a project between them.
 - `plan-check` refuses a range of requirements in a plan line (#63). "REQ-05 to REQ-10" was read as
   two ids: the four in between needed no test and never reached the reviewer. The message lists the ids
   to write instead. A line that was already finished only gives a warning.
+- The agent hook reads through redirections (#45). `pnpm add xstate 2>&1` was refused, because `2>` was
+  taken for a package. For the same reason, `cp draft.md docs/specs/product.md 2>&1`, a write to a
+  human-owned file, was let through.
+- When the next plan line names a package but is not in progress yet, the hook says so and asks to set
+  the line's status first (#46). It said that the plan line did not name the package.
 
 ### TypeScript profile
 
@@ -45,7 +50,7 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 147 self-tests.
+- The self-tests also run on Windows in the template's CI. 150 self-tests.
 
 ### Upgrading
 
