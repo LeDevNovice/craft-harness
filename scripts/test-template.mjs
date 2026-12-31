@@ -140,6 +140,18 @@ function runVariant({ data }, dir) {
     const statuses = files["src/modules/score/domain/open.ts"].mutants.map((m) => m.status);
     if (!statuses.length || statuses.some((s) => s !== "Timeout")) throw new Error(`a slow test should time out, not kill: ${statuses.join(", ")}`);
     console.log("  ✔ mutation testing: a slow test counts as a timeout, not as a kill");
+    // domain/ imports no npm package unless the human lists it; its tests may (#43).
+    const depcruise = () => sh("pnpm", ["-s", "exec", "depcruise", "src", "--config", ".dependency-cruiser.cjs"]);
+    if (depcruise().code !== 0) throw new Error(`a test of domain code may import a package:\n${depcruise().out}`);
+    writeFileSync(join(domain, "framework.ts"), 'import { vi } from "vitest";\n\nexport const now = vi.now;\n');
+    expectRefused(depcruise(), "domain-imports-no-package: src/modules/score/domain/framework.ts");
+    const boundaries = readFileSync(join(dir, ".dependency-cruiser.cjs"), "utf8");
+    const allowed = boundaries.replace("const domainPackages = [];", 'const domainPackages = ["vitest"];');
+    if (allowed === boundaries) throw new Error("domainPackages is no longer empty by default");
+    writeFileSync(join(dir, ".dependency-cruiser.cjs"), allowed);
+    if (depcruise().code !== 0) throw new Error(`a package listed in domainPackages was refused:\n${depcruise().out}`);
+    writeFileSync(join(dir, ".dependency-cruiser.cjs"), boundaries);
+    console.log("  ✔ accepted: a package in domain/ once the human lists it in domainPackages");
     rmSync(join(dir, "src/modules"), { recursive: true });
     // A dependency the line does not name is refused at the tool call and at commit.
     const install = sh("node", ["scripts/harness/agent-hook.mjs"], {}, JSON.stringify({ tool_name: "Bash", tool_input: { command: "pnpm add left-pad" } }));

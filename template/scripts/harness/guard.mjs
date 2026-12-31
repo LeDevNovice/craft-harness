@@ -4,8 +4,8 @@
 //   - weakened quality thresholds (type strictness, lint severity, coverage, budgets…);
 //   - comments that disable a mutant (tests.suppressPatterns), in any file the agent may edit;
 //   - high-risk changes (review zones, size, new dependency, declared risk): the human applies them;
-//   - dependencies the plan line does not name, sources outside the registry, and changes to the
-//     package manager or to overrides (docs/harness/security.md).
+//   - dependencies the plan line does not name, prereleases, sources outside the registry, and changes
+//     to the package manager or to overrides (docs/harness/security.md).
 // Human overrides: HARNESS_HUMAN=1 (owned files, dependencies), HARNESS_ALLOW_TEST_CHANGE=1 (tests,
 // thresholds and mutant suppressions).
 // During a merge, only the merge resolution is judged (see below).
@@ -22,6 +22,7 @@ import {
   matchesAny,
   mergeParents,
   namesPackage,
+  prereleaseIn,
   readManifest,
   recordOverride,
   refuse,
@@ -158,8 +159,8 @@ console.log("✔ guard: no human-owned file, test or threshold weakened");
 
 /**
  * Dependency changes a human decides (lifted by HARNESS_HUMAN=1): a name no manifest declared at
- * `base` and the worked line does not name; a specifier that leaves the registry; the package manager;
- * overrides. Version changes of a registry dependency and removals pass: pnpm checks them at install.
+ * `base` and the worked line does not name; a specifier that leaves the registry; a prerelease; the
+ * package manager; overrides. Other version changes and removals pass: pnpm checks them at install.
  */
 function manifestProblems(path, base) {
   const problems = new Map();
@@ -180,6 +181,13 @@ function manifestProblems(path, base) {
         rule: "guard.dependency-source",
         path,
         message: `${path}: "${name}": "${spec}" takes the package from outside the registry (git, URL, file, link, alias)`,
+      });
+    const prerelease = spec !== before.get(name) && prereleaseIn(name, spec);
+    if (prerelease)
+      problems.set(`prerelease ${path} ${name} ${spec}`, {
+        rule: "guard.dependency-prerelease",
+        path,
+        message: `${path}: "${name}": ${prerelease} is a prerelease. pnpm picks one by itself when the stable release is younger than minimumReleaseAge: install an exact, older stable version, or report it. Only the human accepts a prerelease`,
       });
   }
   const changed = (read) => JSON.stringify(read(next) ?? null) !== JSON.stringify(read(previous) ?? null);
