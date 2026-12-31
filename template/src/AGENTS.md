@@ -10,7 +10,7 @@ contexts. Boundaries are enforced by `.dependency-cruiser.cjs`.
 
 | Layer | May import | Must not |
 | --- | --- | --- |
-| `domain/` | itself, `src/shared-kernel` | IO, clock, randomness, frameworks. Pass `now` as a parameter |
+| `domain/` | itself, `src/shared-kernel` | IO, clock, randomness, frameworks, npm packages (tests aside) not accepted by an ADR and listed in `domainPackages` of `.dependency-cruiser.cjs`. Pass `now` as a parameter |
 | `application/` | `domain/`, ports it declares | Concrete adapters, transport types |
 | `infrastructure/` | anything, to implement ports | Business rules |
 | `interface/` | application use cases | Logic beyond decode → use case → encode |

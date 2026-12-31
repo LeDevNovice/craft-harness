@@ -327,6 +327,15 @@ export function leavesRegistry(name, spec) {
   return value.includes(":") || value.includes("/");
 }
 
+/**
+ * The prerelease a registry specifier names (`5.0.0-beta.2`, `^2.0.0-rc.1`), or null. pnpm can add one
+ * on its own, when the stable release is younger than minimumReleaseAge.
+ */
+export function prereleaseIn(name, spec) {
+  if (/^workspace:/.test(String(spec).trim()) || leavesRegistry(name, spec)) return null;
+  return /\d+\.\d+\.\d+-[\w.-]+/.exec(String(spec))?.[0] ?? null;
+}
+
 // ---------- risk tiers (docs/harness/README.md › Who reviews what) ----------
 
 export const TIERS = ["low", "normal", "high"];
@@ -344,13 +353,13 @@ export function stagedWorkedLines() {
   }
 }
 
-/** Dependency names the manifests at `to` (a commit, or ":" for the index) declare and `from` did not. */
+/** Dependencies ({ name, spec, path }) the manifests at `to` (a commit, or ":" for the index) declare and `from` did not. */
 export function addedDependencies(from, to) {
   const known = declaredDependencies(from);
   const added = [];
   for (const path of manifestPaths(to))
-    for (const name of manifestDependencies(readManifest(path, to)).keys())
-      if (!known.has(name) && !added.some((a) => a.name === name)) added.push({ name, path });
+    for (const [name, spec] of manifestDependencies(readManifest(path, to)))
+      if (!known.has(name) && !added.some((a) => a.name === name)) added.push({ name, spec, path });
   return added;
 }
 
@@ -389,14 +398,16 @@ export function riskReasons({ from, to, worked }) {
       tier: "high",
       text: `${size} changed lines > maxChangedLines ${review.maxChangedLines}: split the line`,
     });
-  for (const { name, path } of addedDependencies(from, to))
+  for (const { name, spec, path } of addedDependencies(from, to)) {
+    const prerelease = prereleaseIn(name, spec);
     reasons.push({
       kind: "dependency",
       key: `dependency ${name}`,
       path,
       tier: "high",
-      text: `new dependency "${name}" (${path})`,
+      text: `new dependency "${name}" (${path})${prerelease ? `, a prerelease: ${prerelease}` : ""}`,
     });
+  }
   for (const line of worked)
     if (line.risk === "high")
       reasons.push({

@@ -26,9 +26,16 @@ Versions are git tags; `copier update` moves a project between them.
   human-owned file, was let through.
 - When the next plan line names a package but is not in progress yet, the hook says so and asks to set
   the line's status first (#46). It said that the plan line did not name the package.
+- The guard refuses a prerelease added to a manifest, or a move to one, unless the human accepts it
+  (#44, `guard.dependency-prerelease`), and `risk.mjs` points one out in a new dependency. When the
+  stable release is younger than `minimumReleaseAge`, `pnpm add <package>` falls back to a beta without
+  a word. The skills `decide` and `implement-line` now ask for an exact stable version.
 
 ### TypeScript profile
 
+- `domain/` may not import npm packages (#43, rule `domain-imports-no-package`). `src/AGENTS.md` forbade
+  frameworks there, but dependency-cruiser only checked the layers. A library accepted by an ADR goes in
+  `domainPackages`, at the top of `.dependency-cruiser.cjs`. Test files are not concerned.
 - The mutation score of a progress note comes from a run that reuses nothing (#47). Incremental runs
   keep a mutant's result while its own code and the test that killed it are unchanged, even when the
   code around them changed: a score could stay above the floor when the real one was below.
@@ -50,7 +57,7 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 150 self-tests.
+- The self-tests also run on Windows in the template's CI. 152 self-tests.
 
 ### Upgrading
 
@@ -62,6 +69,8 @@ Versions are git tags; `copier update` moves a project between them.
 - If an unfinished plan line cites a range of requirements, `verify.mjs` turns red and shows the list
   to write. Replace it with `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1`. For a finished line that gives a
   warning, check that each requirement in between has a test.
+- TypeScript profile: if `pnpm check` reports `domain-imports-no-package`, move the import out of
+  `domain/`, or accept the library in an ADR and list it in `domainPackages`.
 - TypeScript profile: after the update, run `pnpm -s exec stryker run --force` once. Some scores in
   earlier progress notes may have been too high.
 

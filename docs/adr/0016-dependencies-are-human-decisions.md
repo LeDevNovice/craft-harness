@@ -21,9 +21,10 @@ Three layers, the commit gate as the authority (ADR-0001):
   uv, poetry, cargo and go commands. A heuristic, like the other shell rules.
 - **Commit**: the guard compares each staged manifest (`dependencies.manifests`, `package.json`
   format) with HEAD and refuses a new name the worked line does not name, a source outside the
-  registry, and changes to `packageManager`, `pnpm`, `overrides` or `resolutions`; `HARNESS_HUMAN=1`
+  registry, a prerelease (pnpm falls back to one when the stable release is younger than
+  `minimumReleaseAge`, #44), and changes to `packageManager`, `pnpm`, `overrides` or `resolutions`; `HARNESS_HUMAN=1`
   lifts them. "Named" means the exact name as a whole word in the line's human-owned fields, never
-  in `notes`. Version changes and removals pass: pnpm checks them at install.
+  in `notes`. Other version changes and removals pass: pnpm checks them at install.
 - CI installs pnpm only from `pnpm@x.y.z`. The stop report gives the human provenance, need,
   alternatives and maintenance signals, so approving is a judgement.
 

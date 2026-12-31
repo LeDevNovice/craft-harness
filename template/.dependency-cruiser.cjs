@@ -1,4 +1,12 @@
 /** Architecture boundaries, checked by `pnpm depcruise` (part of `pnpm check`). Human-owned threshold file. */
+
+/**
+ * npm packages that domain/ may import, each accepted by an ADR: pure libraries only (a decimal type, a
+ * result type), never a framework. Example: ["decimal.js", "@acme/money"].
+ */
+const domainPackages = [];
+const escaped = domainPackages.map((name) => name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"));
+
 module.exports = {
   forbidden: [
     { name: "no-circular", severity: "error", from: {}, to: { circular: true } },
@@ -8,6 +16,14 @@ module.exports = {
       severity: "error",
       from: { path: "(^|/)domain/" },
       to: { path: "(^|/)(application|infrastructure|interface)/" },
+    },
+    {
+      name: "domain-imports-no-package",
+      comment:
+        "no framework or library in domain/, except those an ADR accepts (domainPackages); tests are free",
+      severity: "error",
+      from: { path: "(^|/)domain/", pathNot: "\\.(test|spec)\\.ts$" },
+      to: { path: "(^|/)node_modules/", pathNot: escaped.map((name) => `(^|/)node_modules/${name}/`) },
     },
     {
       name: "application-has-no-adapters",

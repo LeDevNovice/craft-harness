@@ -31,9 +31,12 @@ exfiltration or a malicious commit. The harness reduces the blast radius; it doe
     in progress does not name (`hook.dependency-install`);
   - **at commit**, the authority: the guard refuses, in every manifest of
     `harness.config.json → dependencies.manifests`, a new dependency the worked line does not name
-    (`guard.dependency-added`), a source outside the registry (`guard.dependency-source`), a change
-    to `packageManager` (`guard.package-manager`) or to `pnpm` / `overrides` / `resolutions`
-    (`guard.dependency-override`). Version changes and removals pass: pnpm checks them at install.
+    (`guard.dependency-added`), a source outside the registry (`guard.dependency-source`), a
+    prerelease (`guard.dependency-prerelease`), a change to `packageManager`
+    (`guard.package-manager`) or to `pnpm` / `overrides` / `resolutions`
+    (`guard.dependency-override`). Other version changes and removals pass: pnpm checks them at
+    install. Without a version, `pnpm add` can choose a prerelease when the stable release is younger
+    than `minimumReleaseAge`: name an exact one.
 
   To approve one, name it in the plan line before the work (`HARNESS_PLAN_EDIT=1`), or commit the
   agent's stop report with `HARNESS_HUMAN=1`. The report gives the name's provenance, why it is

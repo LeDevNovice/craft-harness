@@ -45,6 +45,7 @@ const refusedFor = (result, rule) => {
 const ruleMessage = {
   "guard.dependency-added": "new dependency",
   "guard.dependency-source": "from outside the registry",
+  "guard.dependency-prerelease": "is a prerelease",
   "guard.package-manager": "package manager changed",
   "guard.dependency-override": "overrides and package-manager settings",
 };
@@ -98,6 +99,41 @@ describe("guard — dependencies", () => {
       repo.cleanup();
     }
     repo = null;
+  });
+
+  it("refuses a prerelease, added or moved to, unless the human accepts it", () => {
+    repo = withManifest("Parse the input with zod.");
+    const added = completeWith(repo, (pkg) => (pkg.dependencies = { zod: "5.0.0-beta.2" }));
+    refusedFor(added, "guard.dependency-prerelease");
+    assert.match(repo.node("risk.mjs").out, /new dependency "zod" .*a prerelease: 5\.0\.0-beta\.2/);
+    repo.git("reset", "-q", "--hard");
+    for (const spec of ["6.0.0-rc.1", "^6.0.0-0", "npm:vitest@6.0.0-beta.1"]) {
+      refusedFor(
+        completeWith(repo, (pkg) => (pkg.devDependencies.vitest = spec)),
+        "guard.dependency-prerelease",
+      );
+      repo.git("reset", "-q", "--hard");
+    }
+    const human = completeWith(repo, (pkg) => (pkg.devDependencies.vitest = "6.0.0-rc.1"), {
+      env: { HARNESS_HUMAN: "1" },
+    });
+    assert.equal(human.code, 0, human.out);
+    // Already accepted: the next change to the manifest is not refused for it.
+    const later = JSON.parse(repo.read("package.json"));
+    delete later.devDependencies.prettier;
+    repo.write("package.json", later);
+    const next = repo.commit("fix(core): drop prettier\n\nPlan: M1.1");
+    assert.equal(next.code, 0, next.out);
+  });
+
+  it("does not take a stable version or range for a prerelease", () => {
+    repo = withManifest();
+    for (const spec of ["6.0.0", "^6.0.0", ">=5.1.1 <7", "5.1.1 - 6.0.0", "6.0.0+build-1", "workspace:*"]) {
+      const r = completeWith(repo, (pkg) => (pkg.devDependencies.vitest = spec));
+      assert.equal(r.code, 0, `${spec}\n${r.out}`);
+      repo.git("-c", "core.hooksPath=/dev/null", "update-ref", "HEAD", "HEAD^");
+      repo.git("reset", "-q", "--hard");
+    }
   });
 
   it("refuses a change to packageManager", () => {
