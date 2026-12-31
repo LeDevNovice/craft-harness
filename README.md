@@ -42,7 +42,7 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
                            agent-hook · lanes · review-prompt · risk · events · sandbox-check · run ·
-                           install  (Node ≥ 22, no dependencies, 152 self-tests)
+                           install  (Node ≥ 22, no dependencies, 157 self-tests)
 .devcontainer/             the agent's sandbox: internal network, allowlisting proxy, read-only
                            harness files, no credentials (sandbox: devcontainer, the default)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
@@ -112,8 +112,15 @@ git add -A && HARNESS_HUMAN=1 git commit -m "chore: add the agent harness"
 ```
 
 Then write `docs/specs/` and `docs/requirements.md` (the agent can draft them from your brief or
-notes with skill `draft-specs`, then a plan with skill `plan-from-spec`), adopt the plan, and start
-sessions with:
+notes with skill `draft-specs`, then a plan with skill `plan-from-spec`) and adopt the plan, on `main`.
+Give each milestone its own branch, merged after its checkpoint with a merge commit (a squash loses
+the `Plan:` and `Decision:` lines):
+
+```bash
+git switch -c milestone/m1
+```
+
+Then start sessions with:
 
 > Apply skill `start-session`, then `implement-line` for the next plan line. One line only.
 > Stop and report if a stop condition of AGENTS.md occurs.

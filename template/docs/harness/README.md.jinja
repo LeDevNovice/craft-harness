@@ -32,7 +32,7 @@ HARNESS_HUMAN=1 git commit -m "chore: add the agent harness" -m "From the craft-
 `HARNESS_*` variables are yours alone. The agent hook refuses commands that set them and `AGENTS.md`
 forbids them; on a shared repository, branch protection plus `.github/CODEOWNERS` make owned files
 and the plan need your review. CI does not replay the per-commit rules (tests, thresholds, commit
-messages), so require a review on every pull request too.
+messages), so review every pull request too (`security.md` › Protect `main`).
 
 ## Then
 
@@ -43,13 +43,34 @@ messages), so require a review on every pull request too.
    `docs/plan/proposals/` that you review and adopt.
 2. Adopt the plan of the first milestone, mark checkpoint A done:
    `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1 HARNESS_HUMAN_GATE=A git commit …`
-3. Start sessions. One session = one plan line, in a fresh context. Suggested first message:
+3. Give the milestone its own branch, from `main`: `git switch -c milestone/{{ plan_prefix | lower }}1`. See
+   *One branch per milestone* below.
+4. Start sessions. One session = one plan line, in a fresh context. Suggested first message:
 
    > Apply skill `start-session`, then `implement-line` for the next plan line. One line only.
    > Stop and report if a stop condition of AGENTS.md occurs.
 
-4. Review by risk, not commit by commit (below): apply the high-risk changes the agent stages, and
+5. Review by risk, not commit by commit (below): apply the high-risk changes the agent stages, and
    at each checkpoint read the evidence pack and answer its questions in `docs/plan/checkpoints/`.
+6. Checkpoint passed: merge the milestone into `main`, then branch again for the next one.
+
+## One branch per milestone
+
+The checkpoint decides whether the work goes on, so the milestone reaches `main` after it, not line by
+line. Commit 0, the specs and the plan are yours and go on `main`; `status.mjs` warns when an ordinary
+line is next there, and the agent stops before writing code.
+
+```bash
+git switch -c milestone/{{ plan_prefix | lower }}1        # after checkpoint A, from main
+git push -u origin milestone/{{ plan_prefix | lower }}1   # CI runs on every push
+```
+
+Open one pull request per milestone, not per line: it shows the milestone as a whole, against CI. After
+the milestone's checkpoint, merge it with a **merge commit**. A squash loses the `Plan:` and `Decision:`
+lines of each commit, which skill `close-milestone` reads with `git log`. Without a remote:
+`git switch main && git merge --no-ff milestone/{{ plan_prefix | lower }}1`.
+
+Unattended runs (`run/<date>`) and lanes (`lane/<id>`) start from the milestone branch and come back to it.
 
 ## Who reviews what
 
@@ -164,7 +185,7 @@ run stopped.
 
 | Outcome | Meaning | You |
 | --- | --- | --- |
-| `done` | Committed with its progress note, tree clean, and the project check green on a clean checkout of the commit | Review by tier (*Who reviews what*), then `git switch main && git merge --ff-only run/<date>` |
+| `done` | Committed with its progress note, tree clean, and the project check green on a clean checkout of the commit | Review by tier (*Who reviews what*), then merge the run into the branch it started from, with the command the report prints: `git switch milestone/{{ plan_prefix | lower }}1 && git merge --ff-only run/<date>` |
 | `blocked` | The agent stopped on a stop condition and said why in `notes` | Read the note, fix the plan or the spec, unblock the line (`HARNESS_PLAN_EDIT=1`) |
 | `staged-high-risk` | The change waits in the index | Read it, then `HARNESS_HUMAN=1 git commit` |
 | `quota` | The harness hit a usage limit | Run again after the reset |

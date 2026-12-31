@@ -101,6 +101,7 @@ _message_after_copy: |
     node scripts/harness/verify.mjs
     git add -A && HARNESS_HUMAN=1 git commit -m "chore: add the agent harness"
 
-  Then write docs/specs and docs/requirements.md, and adopt a plan (checkpoint A).{% if sandbox == 'devcontainer' %}
+  Then write docs/specs and docs/requirements.md, and adopt a plan (checkpoint A).
+  Before the first agent session: git switch -c milestone/{{ plan_prefix | lower }}1{% if sandbox == 'devcontainer' %}
   Agents that run without you go in the sandbox: devcontainer up --workspace-folder .
   (docs/harness/security.md › Sandbox).{% endif %}

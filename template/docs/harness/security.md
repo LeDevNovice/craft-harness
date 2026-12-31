@@ -125,8 +125,10 @@ passes through `runner.exec`, and runs every session and every re-check there.
 
 - **Least privilege for credentials**: the agent's environment gets no production credentials and,
   if it pushes at all, a token scoped to this repository without admin rights.
-- **Protect `main`**: require CI and a review on every pull request, and CODEOWNERS review
-  (`.github/CODEOWNERS` lists the owned paths and the plan).
+- **Protect `main`**: require a pull request with CI green, a review, and CODEOWNERS review
+  (`.github/CODEOWNERS` lists the owned paths and the plan). If you work alone, require CI but no
+  approval: GitHub does not let you approve your own pull request, so the rule would only teach you
+  to bypass it. Allow merge commits: a squash loses the `Plan:` and `Decision:` lines.
 - **Vet third-party skills, plugins and MCP servers** like dependencies: read them before adding
   them; they are prompts with execution rights.
 - **Review context files of cloned repositories** before running an agent in them.

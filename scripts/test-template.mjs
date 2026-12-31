@@ -95,6 +95,15 @@ function runVariant({ data }, dir) {
   must("git", ["add", "-A"], dir);
   must("git", ["commit", "-q", "-m", "docs: adopt the first milestone"], dir, { HARNESS_HUMAN: "1", HARNESS_PLAN_EDIT: "1", HARNESS_HUMAN_GATE: "A" });
 
+  // The first line of a milestone does not belong on the default branch (#48).
+  const milestoneBranch = `milestone/${plan.toLowerCase()}1`;
+  const warning = `the human runs: git switch -c ${milestoneBranch}`;
+  const statusOutput = () => must("node", ["scripts/harness/status.mjs", "--no-check"], dir);
+  if (!statusOutput().includes(warning)) throw new Error(`status.mjs does not warn on the default branch:\n${statusOutput()}`);
+  must("git", ["switch", "-q", "-c", milestoneBranch], dir);
+  if (statusOutput().includes("DEFAULT BRANCH")) throw new Error("status.mjs warns on a milestone branch");
+  console.log(`  ✔ status: warns on the default branch, not on ${milestoneBranch}`);
+
   // Agent: shortcuts are refused.
   expectRefused(sh("git", ["commit", "--allow-empty", "-q", "-m", "feat(core): greet a visitor by name"]), "missing trailer");
   writeFileSync(join(dir, "docs/specs/product.md"), "# edited by the agent\n");
@@ -237,6 +246,12 @@ function runVariant({ data }, dir) {
   const status = sh("node", ["scripts/harness/status.mjs"]);
   if (status.code !== 0 || !status.out.includes("plan complete")) throw new Error(`status after the cycle:\n${status.out}`);
   must("node", ["scripts/harness/verify.mjs", "--ci"], dir);
+
+  // Checkpoint passed: the milestone reaches main with a merge commit, through the same hooks.
+  must("git", ["switch", "-q", "main"], dir);
+  must("git", ["merge", "-q", "--no-ff", "--no-edit", milestoneBranch], dir);
+  if (!must("git", ["log", "--format=%B"], dir).includes(`Plan: ${plan}1.1`)) throw new Error("the merge lost the Plan: trailers");
+  console.log(`  ✔ accepted: ${milestoneBranch} merged into main`);
 
   if (ts) {
     // A dependency added later keeps an exact version, like the ones the template pins.

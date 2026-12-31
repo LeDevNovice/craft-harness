@@ -31,6 +31,16 @@ Versions are git tags; `copier update` moves a project between them.
   stable release is younger than `minimumReleaseAge`, `pnpm add <package>` falls back to a beta without
   a word. The skills `decide` and `implement-line` now ask for an exact stable version.
 
+### Workflow
+
+- One branch per milestone (#48). In the line-by-line loop the agent committed on `main`, so the
+  milestone was already there when the checkpoint decided on it. `status.mjs` now warns when the current
+  branch is the default one and an ordinary line is next, with the command that creates
+  `milestone/<id>`, and `start-session` stops there. The guide covers the branch, one pull request per
+  milestone, and why to merge with a merge commit.
+- The guide no longer ends a run with `git switch main`: a run goes back to the branch it started from,
+  as its report already said. `security.md` tells a solo maintainer to require CI rather than an approval.
+
 ### TypeScript profile
 
 - `domain/` may not import npm packages (#43, rule `domain-imports-no-package`). `src/AGENTS.md` forbade
@@ -57,13 +67,15 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 152 self-tests.
+- The self-tests also run on Windows in the template's CI. 157 self-tests.
 
 ### Upgrading
 
 - `uvx copier update` is enough. Check that CI runs on your repository: it is now the only place
   where the self-tests run on their own. To run them by hand:
   `node --test "scripts/harness/test/*.test.mjs"`.
+- In the middle of a milestone on `main`: `git switch -c milestone/<id>` keeps what is already committed.
+  To go on working on `main`, say so to the agent.
 - If `verify.mjs` reports `✖ skills link`, run `node scripts/harness/install.mjs` and commit
   `.claude/skills` if git shows a change.
 - If an unfinished plan line cites a range of requirements, `verify.mjs` turns red and shows the list
