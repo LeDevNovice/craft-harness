@@ -2,7 +2,12 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
-## Unreleased
+## v0.5.0 — 2027-01-01
+
+Gates that said green when they should not have, and refusals that were wrong: the review prompt, the
+mutation score, requirement ranges, prereleases and the imports of `domain/` are now checked as the
+rules describe them, and the harness works on Windows. Each milestone has its own branch. Eleven
+issues closed (#41 to #50, #63). 157 self-tests.
 
 ### Gates
 
@@ -67,24 +72,26 @@ Versions are git tags; `copier update` moves a project between them.
 
 ### Template
 
-- The self-tests also run on Windows in the template's CI. 157 self-tests.
+- The self-tests also run on Windows in the template's CI.
 
 ### Upgrading
 
-- `uvx copier update` is enough. Check that CI runs on your repository: it is now the only place
-  where the self-tests run on their own. To run them by hand:
-  `node --test "scripts/harness/test/*.test.mjs"`.
-- In the middle of a milestone on `main`: `git switch -c milestone/<id>` keeps what is already committed.
-  To go on working on `main`, say so to the agent.
-- If `verify.mjs` reports `✖ skills link`, run `node scripts/harness/install.mjs` and commit
-  `.claude/skills` if git shows a change.
-- If an unfinished plan line cites a range of requirements, `verify.mjs` turns red and shows the list
-  to write. Replace it with `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1`. For a finished line that gives a
-  warning, check that each requirement in between has a test.
-- TypeScript profile: if `pnpm check` reports `domain-imports-no-package`, move the import out of
-  `domain/`, or accept the library in an ADR and list it in `domainPackages`.
-- TypeScript profile: after the update, run `pnpm -s exec stryker run --force` once. Some scores in
-  earlier progress notes may have been too high.
+From v0.4.0, in this order. Two new checks can turn a green project red: steps 2 and 3.
+
+1. `uvx copier update`, then `node scripts/harness/verify.mjs`.
+2. If `plan` is red on a range of requirements, replace it with the ids the message lists. A finished
+   line only gives a warning: check that each requirement in between has a test.
+3. TypeScript profile: if `project check` is red on `domain-imports-no-package`, move the import out of
+   `domain/`, or accept the library in an ADR and list it in `domainPackages`, at the top of
+   `.dependency-cruiser.cjs`.
+4. If `skills link` is red, run `node scripts/harness/install.mjs`.
+5. Commit with `HARNESS_HUMAN=1`, and `HARNESS_PLAN_EDIT=1` if you changed the plan in step 2.
+6. TypeScript profile: run `pnpm -s exec stryker run --force` once. Some scores in earlier progress
+   notes may have been too high.
+7. In the middle of a milestone on `main`: `git switch -c milestone/<id>` keeps what is already
+   committed. To go on working on `main`, say so to the agent.
+8. Check that CI runs on your repository: it is now the only place where the self-tests run on their
+   own. By hand: `node --test "scripts/harness/test/*.test.mjs"`.
 
 ## v0.4.0 — 2026-12-22
 
