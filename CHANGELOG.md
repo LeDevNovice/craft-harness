@@ -2,6 +2,25 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
+## Unreleased
+
+### Workflow
+
+- A project whose CI never ran is told so (#52). On one project GitHub had not registered `ci.yml`, and it
+  was found at the checkpoint, eight plan lines after the first push. The quick start and the guide now
+  make a green first run a step of its own. `status.mjs` warns when the pushed branch has no run, or gives
+  the result of the last one; it asks GitHub through `gh`, and says nothing without it. The evidence pack
+  holds the CI result of the reviewed commit, or "no CI evidence" and why.
+
+### Template
+
+- 161 self-tests.
+
+### Upgrading
+
+- After `uvx copier update`, run `node scripts/harness/status.mjs` on a pushed branch. On `NO CI RUN`, follow
+  the guide, *First CI run*.
+
 ## v0.5.0 — 2027-01-01
 
 Gates that said green when they should not have, and refusals that were wrong: the review prompt, the

@@ -13,13 +13,16 @@ description: Prepare the evidence pack for a human checkpoint at the end of a mi
    - what the milestone delivered (plan ids and one line each);
    - evidence: command outputs, screenshot paths, measurements against budgets, the mutation score
      per file, the survivors left and the timeouts, with their reasons;
+   - the CI result of the commit under review, with its link:
+     `gh run list --commit $(git rev-parse HEAD)`. If there is none (not pushed, never ran, no `gh`),
+     write "no CI evidence" and why. A local run does not replace it;
    - decisions taken during the milestone (`git log --grep "Decision:" <start>..HEAD`);
    - open risks and follow-ups collected from `docs/plan/progress/*.md`;
    - **Understand this milestone**: one page at most (see below).
 3. Have a fresh-context reviewer run skill `review-change` on the whole milestone
    (`node scripts/harness/review-prompt.mjs --line <gate line> --range <start>..HEAD`), findings in
    categories 1–4 only; include its verdict unedited.
-4. List what the human must do or decide: accounts, secrets, deploys, real-world trial, product
+4. List what the human must do or decide: a green CI run if the pack has none, accounts, secrets, deploys, real-world trial, product
    choices, ADRs to write, plan lines to add or change.
 5. Commit `docs: prepare checkpoint <gate>` with trailer `Plan: <gate line id>` and stop. Only the
    human marks the gate line done.

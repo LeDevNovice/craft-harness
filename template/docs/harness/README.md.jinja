@@ -34,6 +34,23 @@ forbids them; on a shared repository, branch protection plus `.github/CODEOWNERS
 and the plan need your review. CI does not replay the per-commit rules (tests, thresholds, commit
 messages), so review every pull request too (`security.md` › Protect `main`).
 
+## First CI run
+
+Push, and look at the run. A workflow file in the repository does not prove that GitHub runs it, and
+nothing else would tell you: CI is the only place where the gates cannot be skipped.
+
+```bash
+git push -u origin main
+gh run list --workflow ci.yml --limit 1     # must end as: completed  success
+```
+
+No run after a minute, or "could not find any workflows": allow Actions in Settings › Actions › General.
+If they are already allowed, turn them off and on again. Then push a commit, or close and reopen the pull
+request, to start a run.
+
+Later, `status.mjs` warns (`NO CI RUN`) when the pushed branch has no run. It asks GitHub through `gh`,
+and says nothing when `gh` is missing or signed out.
+
 ## Then
 
 1. Write `docs/specs/product.md`, `technical.md` (with ranked quality attributes) and

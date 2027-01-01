@@ -31,7 +31,7 @@ refuses the commit, and CODEOWNERS with branch protection refuses the merge.
 1. The adapter injects `status.mjs --no-check`; the agent runs `status.mjs` (skill `start-session`).
 2. Unexplained changes → stop. Red → fix only. Gate, blocked line, unactivated hooks → stop. On the
    default branch with an ordinary line next → stop: each milestone has its own branch, merged after
-   its checkpoint.
+   its checkpoint. No CI run on the pushed branch, asked through `gh` when it is there → tell the human.
 3. `implement-line`: status `in_progress` → test list → red/green/refactor → `decide` for open
    choices → `verify.mjs` + the line's verification → `review-change` in a fresh context →
    status `done`, `progress/<id>.md` → one commit with the planned message and `Plan: <id>`.

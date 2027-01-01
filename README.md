@@ -42,7 +42,7 @@ harness.config.json        every rule the gates apply (owned paths, id patterns,
 .githooks/                 pre-commit · commit-msg · pre-push → scripts/harness
 scripts/harness/           status · verify · plan-check · requirements-check · guard · commit-msg ·
                            agent-hook · lanes · review-prompt · risk · events · sandbox-check · run ·
-                           install  (Node ≥ 22, no dependencies, 157 self-tests)
+                           install  (Node ≥ 22, no dependencies, 161 self-tests)
 .devcontainer/             the agent's sandbox: internal network, allowlisting proxy, read-only
                            harness files, no credentials (sandbox: devcontainer, the default)
 docs/specs/                product · technical (ranked quality attributes) · design      (human-owned)
@@ -109,6 +109,14 @@ node scripts/harness/install.mjs                            # activates the git 
 pnpm install                                                # TypeScript profile only, pnpm ≥ 10.5
 node scripts/harness/verify.mjs                             # green
 git add -A && HARNESS_HUMAN=1 git commit -m "chore: add the agent harness"
+```
+
+Push to GitHub and check that the first CI run is green. A project can go a whole milestone without
+CI, and nobody notices:
+
+```bash
+git push -u origin main
+gh run list --workflow ci.yml --limit 1                     # completed  success
 ```
 
 Then write `docs/specs/` and `docs/requirements.md` (the agent can draft them from your brief or
