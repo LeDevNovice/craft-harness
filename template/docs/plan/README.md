@@ -15,7 +15,7 @@ check it. The agent changes only `status` and `notes`; any other change is a hum
 | `verification` | yes | A command or an observable check that proves the line, never "it works" |
 | `status` | yes | `todo` → `in_progress` → `done`, or `blocked` (with `notes`); `provided` = delivered by the human (only with `HARNESS_PLAN_EDIT=1`) |
 | `notes` | no | Why a line is blocked, or a remark for the next session |
-| `humanGate` | no | Checkpoint letter: only the human marks this line done (`HARNESS_HUMAN_GATE=<letter>`) |
+| `humanGate` | no | Checkpoint name, a letter (`B`) or a trial before it (`B-trial`): only the human marks this line done (`HARNESS_HUMAN_GATE=<name>`) |
 | `dependsOn` | no | Line ids that must be done first. Without it, a line depends on the previous one |
 | `touches` | no | Path globs the line may change. Needed, with `dependsOn`, for parallel lanes |
 | `requirements` | no | Requirement ids, when the text does not cite them |
@@ -27,7 +27,8 @@ only for lines that are truly independent (skill `run-lanes`).
 
 - `progress/<id>.md` — one note per finished or blocked line: what, evidence, review, decisions,
   follow-ups. One file per line keeps parallel lanes free of merge conflicts.
-- `checkpoints/<gate>.md` — evidence pack for a human checkpoint (skill `close-milestone`).
+- `checkpoints/<gate>.md` — evidence pack for a human checkpoint (skill `close-milestone`), or your notes
+  from a trial (`<gate>-trial.md`).
 - `proposals/<date>/` — specifications, plans and requirements drafted by the agent, adopted or not
   by the human.
 - `audits/<date>.md` — harness audits (skill `audit-harness`).

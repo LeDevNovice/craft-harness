@@ -58,6 +58,7 @@ and says nothing when `gh` is missing or signed out.
    with skill `draft-specs`: every statement cites its source and the gaps come back as questions.
    Then it can draft requirements and a plan with skill `plan-from-spec`. Both are proposals in
    `docs/plan/proposals/` that you review and adopt.
+   If people will use the product, test the riskiest assumption about use first (*Try it early* below).
 2. Adopt the plan of the first milestone, mark checkpoint A done:
    `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1 HARNESS_HUMAN_GATE=A git commit …`
 3. Give the milestone its own branch, from `main`: `git switch -c milestone/{{ plan_prefix | lower }}1`. See
@@ -89,6 +90,23 @@ lines of each commit, which skill `close-milestone` reads with `git log`. Withou
 
 Unattended runs (`run/<date>`) and lanes (`lane/<id>`) start from the milestone branch and come back to it.
 
+## Try it early
+
+Tests prove that the code follows the specs, not that the specs are right. On one project, six lines were
+done and 168 tests were green when a human first played: neither the goal nor the effect of an action was
+clear. Two moments to find out sooner:
+
+- **Before the plan**, when the riskiest assumption is about use rather than code: a throwaway prototype,
+  one file, outside this repository. Ten minutes can settle it, and changing a spec costs nothing yet. Keep
+  what you learned, in the specs, and not the code.
+- **After the first usable slice**: a plan line with its own `humanGate`, such as `B-trial`, which skill
+  `plan-from-spec` proposes. Give the product to someone who has not seen it, explain nothing, and watch.
+  Write what they did alone and where they got stuck in `docs/plan/checkpoints/B-trial.md`, set the line to
+  `done`, and commit with its planned message:
+  `HARNESS_HUMAN=1 HARNESS_HUMAN_GATE=B-trial git commit …`
+
+If the trial proves a spec wrong, change the spec and the plan before the next line starts.
+
 ## Who reviews what
 
 Reading every agent commit with real attention does not scale, and approving diffs you have not
@@ -103,7 +121,8 @@ really read is theatre. `node scripts/harness/risk.mjs` gives every change a tie
 
 Ties go up: a false `high` costs you a review, a false `low` lets risk through. Set your zones in
 `docs/specs/technical.md` §6 before the first milestone. More than 400 lines is a signal to split
-the line, not to read faster. Skill `audit-harness` compares where problems actually landed with
+the line, not to read faster; splitting costs less before the code is written, so skills `plan-from-spec`
+and `start-session` estimate the size first. The estimate is a guess: no gate uses it. Skill `audit-harness` compares where problems actually landed with
 the zones.
 
 {%- if profile == 'typescript' %}

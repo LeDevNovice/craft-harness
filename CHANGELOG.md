@@ -11,6 +11,15 @@ Versions are git tags; `copier update` moves a project between them.
   make a green first run a step of its own. `status.mjs` warns when the pushed branch has no run, or gives
   the result of the last one; it asks GitHub through `gh`, and says nothing without it. The evidence pack
   holds the CI result of the reviewed commit, or "no CI evidence" and why.
+- Someone tries the product before the end of the milestone (#51). On one project the code followed the
+  specs, 168 tests were green, and the first person to play did not understand the game. `draft-specs` lists
+  what a first-time user must understand as assumptions to test, `plan-from-spec` puts a short human trial
+  after the first usable slice, and the evidence pack holds the trial notes, or "no trial". The guide
+  suggests a throwaway prototype when the riskiest assumption is about use.
+- The size of a plan line is estimated before the code (#54). A line of 588 changed lines, for a limit of 400,
+  was only caught once written. `plan-from-spec` estimates each line against `maxChangedLines` and splits
+  those at risk; `start-session` stops and proposes a split when the next line looks too large. No automatic
+  threshold: one project is not enough to calibrate it.
 
 ### Template
 
@@ -20,6 +29,8 @@ Versions are git tags; `copier update` moves a project between them.
 
 - After `uvx copier update`, run `node scripts/harness/status.mjs` on a pushed branch. On `NO CI RUN`, follow
   the guide, *First CI run*.
+- If people use your product and nobody has tried it yet, add a trial line to the current milestone (guide,
+  *Try it early*).
 
 ## v0.5.0 — 2027-01-01
 

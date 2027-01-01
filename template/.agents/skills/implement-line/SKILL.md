@@ -12,7 +12,8 @@ description: Implement exactly one plan line test-first — test list, red-green
 - Set its status to `in_progress` in `docs/plan/plan.json` — only that field.
 - Write a **test list** in your working notes: observable behaviours, edge cases, the requirement
   wording, at least one case that must be rejected. Not implementation steps.
-- If the line touches files outside its `touches`, or looks wrong, stop and report.
+- If the line touches files outside its `touches`, looks wrong, or is too large for one change
+  (`start-session`, step 8), stop and report.
 
 ## 2. Tidy first, only if needed
 If the existing structure makes the change hard, restructure first in a separate `refactor:` commit
