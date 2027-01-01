@@ -1,8 +1,8 @@
 // Session bootstrap: where are we, what is next, is the repository green?
 //   node scripts/harness/status.mjs [--no-check]
 // Its output is the first thing an agent reads (AGENTS.md › Start every session); harness adapters
-// also inject it at session start.
-import { execSync } from "node:child_process";
+// also inject it at session start, with --no-check: no project check, and nothing asked of GitHub.
+import { execFileSync, execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -93,4 +93,43 @@ if (process.argv.includes("--no-check")) {
     console.log("RED — making the repository green again is this session's only task.");
     process.exitCode = 1;
   }
+}
+if (!process.argv.includes("--no-check")) {
+  const ci = ciOnGitHub();
+  if (ci) console.log(ci);
+}
+
+/**
+ * What GitHub ran on the current branch, or null when there is nothing to ask (branch not pushed, other
+ * host) or no answer (gh missing or signed out, no network). Nothing else tells that CI never started.
+ */
+function ciOnGitHub() {
+  const workflow = "ci.yml";
+  const branch = git(["symbolic-ref", "--short", "-q", "HEAD"], { allowFail: true });
+  const pushed = git(["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`], {
+    allowFail: true,
+  });
+  const origin = git(["remote", "get-url", "origin"], { allowFail: true }) ?? "";
+  const repository = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(origin)?.[1];
+  if (!branch || !pushed || !repository || !existsSync(join(root, ".github/workflows", workflow)))
+    return null;
+
+  const ask = (path) => {
+    try {
+      const options = { cwd: root, encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "pipe"] };
+      return JSON.parse(execFileSync("gh", ["api", `repos/${repository}/actions/${path}`], options));
+    } catch (error) {
+      return { failed: true, notFound: /HTTP 404/.test(error.stderr ?? "") };
+    }
+  };
+  const warning = (what) =>
+    `⚠ NO CI RUN: ${what}. Tell the human, who follows docs/harness/README.md › First CI run.`;
+  const runs = ask(`workflows/${workflow}/runs?branch=${encodeURIComponent(branch)}&per_page=1`);
+  // GitHub also answers 404 for a repository this account cannot read: only the list of workflows tells.
+  if (runs.notFound && !ask("workflows").failed)
+    return warning(`GitHub does not know the workflow ${workflow}`);
+  if (runs.total_count === 0) return warning(`${workflow} never ran on ${branch}, which is pushed`);
+  const last = runs.workflow_runs?.[0];
+  if (!last) return null;
+  return `CI, last run on ${branch}: ${last.conclusion ?? last.status} (${last.head_sha.slice(0, 7)})`;
 }

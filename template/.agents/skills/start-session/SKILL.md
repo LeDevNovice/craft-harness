@@ -16,7 +16,9 @@ description: Get oriented before touching code — read the harness status, refu
    `node scripts/harness/install.mjs`. You never change the hooks path yourself.
 6. **On the default branch** (`status.mjs` warns: `DEFAULT BRANCH`): stop before writing code, and give
    the human the command it prints. Go on only if the human has said to work on that branch.
-7. Otherwise state in two or three sentences: what the line asks, which requirements and spec
+7. **CI never ran, or its last run failed** (`NO CI RUN`, `CI, last run`): tell the human now, then go
+   on. What passes here may not pass there, and nobody else is told.
+8. Otherwise state in two or three sentences: what the line asks, which requirements and spec
    sections it cites, and what "verified" will mean for it. Then load skill `implement-line`.
 
 Keep the context small: read only the spec sections and requirements the line cites, and only the
