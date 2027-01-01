@@ -114,6 +114,17 @@ export function git(args, { allowFail = false, cwd } = {}) {
 }
 
 /** Human-only overrides. Agents must never set these (blocked by the agent hook, stated in AGENTS.md). */
+/**
+ * Whether the current branch is the default one: the remote's when git knows it (a clone does), else
+ * main or master. False on a detached HEAD, as in CI.
+ */
+export function onDefaultBranch() {
+  const branch = git(["symbolic-ref", "--short", "-q", "HEAD"], { allowFail: true });
+  if (!branch) return false;
+  const remote = git(["symbolic-ref", "--short", "-q", "refs/remotes/origin/HEAD"], { allowFail: true });
+  return remote ? remote === `origin/${branch}` : ["main", "master"].includes(branch);
+}
+
 export const human = {
   any: () => process.env.HARNESS_HUMAN === "1",
   gate: () => process.env.HARNESS_HUMAN_GATE ?? null,

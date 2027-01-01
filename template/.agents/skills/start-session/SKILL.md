@@ -14,7 +14,9 @@ description: Get oriented before touching code — read the harness status, refu
 4. **Next line has a `humanGate`, is `blocked`, or none is ready**: stop and report.
 5. **Git hooks not active** (`status.mjs` says so): stop and ask the human to run
    `node scripts/harness/install.mjs`. You never change the hooks path yourself.
-6. Otherwise state in two or three sentences: what the line asks, which requirements and spec
+6. **On the default branch** (`status.mjs` warns: `DEFAULT BRANCH`): stop before writing code, and give
+   the human the command it prints. Go on only if the human has said to work on that branch.
+7. Otherwise state in two or three sentences: what the line asks, which requirements and spec
    sections it cites, and what "verified" will mean for it. Then load skill `implement-line`.
 
 Keep the context small: read only the spec sections and requirements the line cites, and only the

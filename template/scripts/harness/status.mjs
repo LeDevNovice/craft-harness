@@ -5,7 +5,16 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DONE, config, git, lines, readPlanWorkingTree, readyLines, repoRoot } from "./lib.mjs";
+import {
+  DONE,
+  config,
+  git,
+  lines,
+  onDefaultBranch,
+  readPlanWorkingTree,
+  readyLines,
+  repoRoot,
+} from "./lib.mjs";
 
 const root = repoRoot();
 const section = (title) => console.log(`\n== ${title} ==`);
@@ -47,6 +56,15 @@ for (const [index, line] of ready.entries()) {
   if (line.risk === "high")
     console.log("  risk:         high — when the change is ready: stage it, report, the human commits it");
   if (line.notes) console.log(`  notes:        ${line.notes}`);
+}
+// Specs, plans and checkpoints are committed on the default branch by the human; ordinary lines are not.
+const current = all.find((l) => l.status === "in_progress") ?? ready[0];
+if (current && !current.humanGate && onDefaultBranch()) {
+  const branch = `milestone/${current.milestone.toLowerCase()}`;
+  const exists = git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { allowFail: true });
+  console.log(
+    `⚠ DEFAULT BRANCH: ${current.id} would be committed straight to it, before the milestone's checkpoint. Stop before writing code; the human runs: git switch ${exists ? "" : "-c "}${branch}`,
+  );
 }
 
 section("Last progress notes");
