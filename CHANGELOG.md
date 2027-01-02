@@ -2,7 +2,11 @@
 
 Versions are git tags; `copier update` moves a project between them.
 
-## Unreleased
+## v0.6.0 — 2027-01-02
+
+What a first real project taught, beyond its bugs: find out early that CI never ran, that people do not
+understand the product, or that a line is too large; change a delivered requirement without fighting the
+harness; review every commit of a line. Five issues closed (#51 to #55). 168 self-tests.
 
 ### Workflow
 
@@ -30,18 +34,20 @@ Versions are git tags; `copier update` moves a project between them.
   of behaviour in them is a finding. The progress note says which commits the review covered.
 - The review prompt of a large milestone no longer fails when its diff is over 1 MiB.
 
-### Template
-
-- 168 self-tests.
-
 ### Upgrading
 
-- After `uvx copier update`, run `node scripts/harness/status.mjs` on a pushed branch. On `NO CI RUN`, follow
-  the guide, *First CI run*.
-- If people use your product and nobody has tried it yet, add a trial line to the current milestone (guide,
-  *Try it early*).
-- `verify.mjs` may warn about requirements that changed after their tests. Check each test, then plan a line
-  with `changes`, or commit with `Same-rule: <id>` if the rule is the same.
+From v0.5.0, in this order. Nothing new turns a green project red. From v0.4.0, the steps of v0.5.0 apply
+too: one `uvx copier update` covers both versions.
+
+1. `uvx copier update`, then `node scripts/harness/verify.mjs`.
+2. Commit with `HARNESS_HUMAN=1`.
+3. If `verify.mjs` warns that a requirement changed after its tests, read those tests. If they prove the old
+   rule, plan a line with `"changes": ["<id>"]`. If the rule is the same in other words, say so:
+   `HARNESS_HUMAN=1 git commit --allow-empty -m "docs: same rule" -m "Same-rule: <id>"`.
+4. On a pushed branch, run `node scripts/harness/status.mjs`. On `NO CI RUN`, follow the guide, *First CI
+   run*.
+5. If people use your product and nobody has tried it yet, add a trial line to the current milestone (guide,
+   *Try it early*).
 
 ## v0.5.0 — 2027-01-01
 
