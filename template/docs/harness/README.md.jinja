@@ -105,7 +105,22 @@ clear. Two moments to find out sooner:
   `done`, and commit with its planned message:
   `HARNESS_HUMAN=1 HARNESS_HUMAN_GATE=B-trial git commit …`
 
-If the trial proves a spec wrong, change the spec and the plan before the next line starts.
+If the trial proves a spec wrong, change the spec and the plan before the next line starts (next section).
+
+## Changing a delivered requirement
+
+Finished code and tests already prove the old rule. To change it:
+
+1. **Change the spec first**, in a commit of its own: the requirement in `docs/requirements.md`, with the
+   same id, and its acceptance case. Say in the commit why, and what showed it (a trial, a user, a law).
+2. **Add a plan line** that lists the id: `"changes": ["{{ requirement_prefix }}-07"]`. Without it, the agent stops when a test
+   contradicts a requirement, as it should. With it, the agent rewrites the old tests and keeps their ids.
+
+Meanwhile `verify.mjs` warns that the tests may still prove the old rule, and it refuses to finish the
+line while no test file that names the id has changed. It compares git history, so it is silent in CI, and a
+change elsewhere in the same file is enough to clear it: the reviewer checks the tests themselves.
+
+Same rule, better words: no plan line, and a trailer in the spec commit, `Same-rule: {{ requirement_prefix }}-07`.
 
 ## Who reviews what
 
@@ -252,7 +267,7 @@ Whatever the harness, the git hooks and CI are the authority. Harness hooks only
 | A plan line is wrong or missing | Edit `plan.json` | `HARNESS_HUMAN=1 HARNESS_PLAN_EDIT=1 git commit …` |
 | A test must really change | Allow it for one commit | `HARNESS_ALLOW_TEST_CHANGE=1 git commit …` |
 | A high-risk change the agent staged | Read the staged diff and the progress note, then apply it | `HARNESS_HUMAN=1 git commit …` |
-| Specs, requirements, ADRs, harness | Edit them | `HARNESS_HUMAN=1 git commit …` |
+| Specs, requirements, ADRs, harness | Edit them (*Changing a delivered requirement* when a finished line cites it) | `HARNESS_HUMAN=1 git commit …` |
 | Accounts, secrets, deploys, paid services | Always by hand | The agent stops and asks |
 | A new model or harness version | Ask for skill `audit-harness` | Remove what is no longer load-bearing, one component at a time |
 

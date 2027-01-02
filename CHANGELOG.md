@@ -20,10 +20,19 @@ Versions are git tags; `copier update` moves a project between them.
   was only caught once written. `plan-from-spec` estimates each line against `maxChangedLines` and splits
   those at risk; `start-session` stops and proposes a split when the next line looks too large. No automatic
   threshold: one project is not enough to calibrate it.
+- A delivered requirement can change (#53, ADR-0021). The test of the old rule was enough to report the new
+  one as covered, and the agent had to stop on the test that contradicted it. A plan line now lists the ids
+  in `changes`: the agent rewrites their tests, and `requirements-check` refuses to finish the line while
+  they are untouched (`requirements.stale-tests`). It warns whenever a delivered requirement changed after
+  its tests; the trailer `Same-rule: <id>` is for a change of words only. The guide has the steps.
+- The fresh-context reviewer also gets the preparatory `refactor:` commits of a line (#55), which nobody
+  reviewed before the checkpoint. `review-prompt.mjs` shows them apart from the staged diff, and any change
+  of behaviour in them is a finding. The progress note says which commits the review covered.
+- The review prompt of a large milestone no longer fails when its diff is over 1 MiB.
 
 ### Template
 
-- 161 self-tests.
+- 168 self-tests.
 
 ### Upgrading
 
@@ -31,6 +40,8 @@ Versions are git tags; `copier update` moves a project between them.
   the guide, *First CI run*.
 - If people use your product and nobody has tried it yet, add a trial line to the current milestone (guide,
   *Try it early*).
+- `verify.mjs` may warn about requirements that changed after their tests. Check each test, then plan a line
+  with `changes`, or commit with `Same-rule: <id>` if the rule is the same.
 
 ## v0.5.0 — 2027-01-01
 

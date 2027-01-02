@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   DONE,
+  changedRequirements,
   config,
   git,
   lines,
@@ -52,6 +53,10 @@ for (const [index, line] of ready.entries()) {
   console.log(`  message:      ${line.message}`);
   console.log(`  content:      ${line.content}`);
   console.log(`  verification: ${line.verification}`);
+  if (changedRequirements(line).length)
+    console.log(
+      `  changes:      ${line.changes.join(", ")} — rewrite the tests of the old rule, keep their ids`,
+    );
   if (line.touches) console.log(`  touches:      ${line.touches.join(", ")}`);
   if (line.risk === "high")
     console.log("  risk:         high — when the change is ready: stage it, report, the human commits it");

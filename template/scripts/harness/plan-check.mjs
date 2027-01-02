@@ -31,6 +31,7 @@ import {
   refuse,
   repoRoot,
   requirementDefinitions,
+  requirementIdsIn,
   requirementRanges,
   touchesOverlap,
 } from "./lib.mjs";
@@ -52,6 +53,9 @@ all.forEach((line, index) => {
   // Optional, human-owned like every field but status and notes: the human applies this line (ADR-0018).
   if ("risk" in line && line.risk !== "high")
     problems.push(structure(`${line.id}: "risk" can only be "high" (other tiers are computed)`));
+  const changes = line.changes ?? [];
+  if (!Array.isArray(changes) || changes.some((id) => requirementIdsIn(id)[0] !== id))
+    problems.push(structure(`${line.id}: "changes" must be a list of requirement ids`));
   for (const field of ["message", "content", "verification"]) {
     if (typeof line[field] !== "string" || line[field].trim() === "")
       problems.push(structure(`${line.id}: missing "${field}"`));

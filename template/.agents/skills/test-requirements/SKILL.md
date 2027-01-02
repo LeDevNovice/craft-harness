@@ -25,4 +25,5 @@ description: How to write tests for numbered requirements so they stay traceable
   survivor as a test goal: which input would tell the original from the mutant? Assert that
   outcome, from the requirement. An equivalent mutant is reported; only the human disables it,
   with its reason.
-- **A test that contradicts the requirement** is reported, never edited or worked around.
+- **A test that contradicts the requirement** is reported, never edited or worked around, unless the
+  plan line lists the requirement in its `changes`: then rewrite it for the new rule and keep the id.

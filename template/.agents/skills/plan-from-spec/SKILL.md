@@ -32,6 +32,8 @@ write your draft to `docs/plan/proposals/<YYYY-MM-DD>/` and never edit `docs/req
    When lines are already finished, compare with theirs: `node scripts/harness/risk.mjs --range
    <start>..HEAD --per-commit`. Split a line that could go over: domain first, then interface, each half
    with its own requirements and verification. Report the estimates with the proposal, as guesses.
+   **Changed requirements**: when the specs change a rule that a finished line delivered, plan a line that
+   lists its ids in `changes`; the agent may then rewrite the tests of the old rule.
 5. **Parallelism**: give `dependsOn` and `touches` (path globs) only to lines that are genuinely
    independent; otherwise leave them out and the plan stays sequential.
 6. **What is left out**: a short `absent.md` — each thing deliberately not built and the
