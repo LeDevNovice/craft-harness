@@ -17,7 +17,8 @@ description: Implement exactly one plan line test-first — test list, red-green
 
 ## 2. Tidy first, only if needed
 If the existing structure makes the change hard, restructure first in a separate `refactor:` commit
-(trailer `Plan: <id>a`): no behaviour change, all tests green before and after.
+(trailer `Plan: <id>a`): no behaviour change, all tests green before and after. The reviewer of step 6
+gets this commit too.
 
 ## 3. Red → green → refactor, one test at a time
 - Write one test. Run it. It must fail **for the reason you expect** — read the failure message.
@@ -27,6 +28,8 @@ If the existing structure makes the change hard, restructure first in a separate
 - Derive expected values from the requirement, never by copying what the code returns.
 - Add newly discovered cases to the list; repeat until it is empty.
 - A test that contradicts a requirement: stop and report. Never edit it or special-case its inputs.
+  One exception: the line lists the requirement in its `changes`. Then that test proves the old rule:
+  rewrite it from the new text, first, keep the id in its title, and watch it fail before the code changes.
 
 ## 4. Decide explicitly
 Any choice the line, specs or ADRs leave open → skill `decide`, recorded as `Decision:` in the
@@ -53,7 +56,8 @@ Install one the line names at an exact stable version (`pnpm add --save-exact <n
 ## 6. Review in a fresh context (behaviour changes)
 `git add -A`, then have a reviewer that has not seen this session check the change with skill
 `review-change`: a subagent given only `node scripts/harness/review-prompt.mjs` output, or a headless
-run (`node scripts/harness/review-prompt.mjs | claude -p`, `| codex exec -`). Fix findings in
+run (`node scripts/harness/review-prompt.mjs | claude -p`, `| codex exec -`). The prompt also holds the
+line's refactor commits; a finding in one is fixed in a new commit, never by rewriting history. Fix findings in
 categories 1–4; ignore taste and "might need". Re-review after a fix that changed behaviour.
 
 ## 7. Commit
@@ -64,7 +68,7 @@ categories 1–4; ignore taste and "might need". Re-review after a fix that chan
   Done: what changed, in two to five lines.
   Evidence: commands run and their key output (mutation score, command it comes from,
   survivors and timeouts with their reasons, when run).
-  Review: verdict and what was fixed.
+  Review: verdict, the commits it covered (the refactor's hash and this one), and what was fixed.
   Decisions: the Decision lines, or "none".
   Follow-ups: what the human should know or do.
   ```

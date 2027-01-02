@@ -15,6 +15,9 @@ Report **only** findings in these categories, each with file, line and a concret
    case the requirement names has no test; a test asserts a value copied from the code; a test was
    bent to pass (special-cased inputs, weakened assertion); a mutant survives on changed lines with
    no recorded reason.
+   Under a "Preparatory refactor" heading, any change of behaviour is a finding, tested or not: such a
+   commit claims there is none. When the line changes a delivered requirement, its old tests must be
+   rewritten: one that still proves the old rule is a finding, its rewriting is not.
 2. **Spec drift**: behaviour, wording or visuals differ from `docs/specs/*` without a recorded
    decision; a domain term differs from `CONTEXT.md`.
 3. **Boundaries**: a layer or module rule of the nearest `AGENTS.md` or an ADR is broken.

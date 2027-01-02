@@ -19,6 +19,7 @@ check it. The agent changes only `status` and `notes`; any other change is a hum
 | `dependsOn` | no | Line ids that must be done first. Without it, a line depends on the previous one |
 | `touches` | no | Path globs the line may change. Needed, with `dependsOn`, for parallel lanes |
 | `requirements` | no | Requirement ids, when the text does not cite them |
+| `changes` | no | Ids of delivered requirements whose rule this line changes, as a list: `["REQ-07"]`. The agent may rewrite their tests, and must |
 
 A plan without `dependsOn` is strictly sequential, which is the right default: parallel lanes pay
 only for lines that are truly independent (skill `run-lanes`).

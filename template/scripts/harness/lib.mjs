@@ -106,7 +106,9 @@ export function config() {
 
 export function git(args, { allowFail = false, cwd } = {}) {
   try {
-    return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    const maxBuffer = 2 ** 26; // a long history or a milestone's diff does not fit in the default 1 MiB
+    const stdio = ["ignore", "pipe", "pipe"];
+    return execFileSync("git", args, { cwd, encoding: "utf8", stdio, maxBuffer }).trim();
   } catch (error) {
     if (allowFail) return null;
     throw error;
@@ -266,7 +268,18 @@ export function requirementDefinitions(markdown) {
 }
 
 export function lineText(line) {
-  return [line.message, line.content, line.verification, ...(line.requirements ?? [])].join(" ");
+  return [
+    line.message,
+    line.content,
+    line.verification,
+    ...(line.requirements ?? []),
+    ...changedRequirements(line),
+  ].join(" ");
+}
+
+/** The delivered requirements this line changes: the tests of the old rule are to be rewritten (ADR-0021). */
+export function changedRequirements(line) {
+  return Array.isArray(line.changes) ? line.changes : [];
 }
 
 // ---------- dependencies (docs/harness/security.md) ----------
