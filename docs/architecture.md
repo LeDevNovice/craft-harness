@@ -51,7 +51,8 @@ refuses the commit, and CODEOWNERS with branch protection refuses the merge.
 ### Checkpoints
 
 A line with `humanGate` stops the agent. Skill `close-milestone` prepares the evidence pack and a
-milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line done.
+milestone-wide fresh review; only `HARNESS_HUMAN_GATE=<gate>` can mark the line done. A trial, after the
+first usable slice, is a gate too, without an evidence pack: someone who has not seen the product uses it.
 
 ## The gates
 

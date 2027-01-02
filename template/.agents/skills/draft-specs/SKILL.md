@@ -24,7 +24,10 @@ in `questions.md`. Keep the draft small: the human reviews every line of it.
    the answers as sources; the rest go to `questions.md`, each with what it blocks.
 3. **Product** (`product.md`, the template's sections): behaviour only, no stack or file names.
    Journeys from the user's side, error and empty states included. Out of scope = the material's
-   no-gos.
+   no-gos. For a product people use, add a last section, **Assumptions to test**: what a first-time user
+   must understand without help (the goal, what an action did, what to do next), the riskiest first, each
+   with what would prove it wrong. Tests written from the spec cannot tell that the spec is wrong. If the
+   riskiest one could change the specs, propose in `questions.md` a throwaway prototype before the plan.
 4. **Requirements**: one rule per id (pattern `requirements.idPattern` of `harness.config.json`), each
    in one EARS pattern — `The <system> shall …`, `When <trigger>, the <system> shall …`, `While
    <state>, …`, `If <unwanted event>, then …`, `Where <feature>, …` — in the glossary's words,
