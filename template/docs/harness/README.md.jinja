@@ -120,7 +120,8 @@ Meanwhile `verify.mjs` warns that the tests may still prove the old rule, and it
 line while no test file that names the id has changed. It compares git history, so it is silent in CI, and a
 change elsewhere in the same file is enough to clear it: the reviewer checks the tests themselves.
 
-Same rule, better words: no plan line, and a trailer in the spec commit, `Same-rule: {{ requirement_prefix }}-07`.
+Same rule, better words: no plan line, and a trailer in the spec commit, `Same-rule: {{ requirement_prefix }}-07`. If that
+commit is already made, add an empty one with the trailer (`HARNESS_HUMAN=1 git commit --allow-empty …`).
 
 ## Who reviews what
 
